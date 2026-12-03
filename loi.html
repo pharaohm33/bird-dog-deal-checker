@@ -43,7 +43,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 
 <div class="card"><h2>Offer requirements</h2>
 <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55">
-<li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (actual T-12 NOI &divide; price).</li>
+<li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (verified NOI &divide; price).</li>
 <li>Existing debt <b>under 20%</b> of the price, and the seller's cash (without any fee) covers it.</li>
 <li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
 <li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
@@ -56,7 +56,9 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div class="grid">
 <div class="full"><label for="addr">Property address</label><input id="addr" placeholder="123 Main St, City, ST 00000"></div>
 <div><label for="price">Offer price ($) <span class="hint">up to $20M</span></label><input id="price" inputmode="numeric" placeholder="10,000,000"></div>
-<div><label for="noi">Actual NOI from the T-12 ($ per year) <span class="hint">not pro forma</span></label><input id="noi" inputmode="numeric" placeholder="500,000"></div>
+<div><label for="noi">NOI ($ per year) <span class="hint">listing NOI is fine to start; not pro forma</span></label><input id="noi" inputmode="numeric" placeholder="500,000"></div>
+<div><label for="nsrc">Where the NOI came from</label><select id="nsrc" style="width:100%;padding:9px 10px;border:1px solid #c8d1d9;border-radius:7px;font-size:15px;background:#fff"><option value="listing">Listing</option><option value="om">OM</option><option value="t12">T-12 / financials</option></select></div>
+<div class="full"><label style="font-weight:500"><input id="nver" type="checkbox" style="width:auto;margin-right:8px"> I checked this NOI against the OM and any available financials (no inconsistencies, not pro forma). If they disagree I used the lower number.</label></div>
 <div><label for="units">Number of units</label><input id="units" inputmode="numeric" placeholder="50"></div>
 <div><label for="occ">Occupancy (%)</label><input id="occ" inputmode="decimal" placeholder="90"></div>
 <div><label for="debt">Existing debt on the property ($)</label><input id="debt" inputmode="numeric" placeholder="enter 0 if none"></div>
@@ -125,6 +127,7 @@ function evaluate(i){
       if(rate>0&&pmtOk) add('ok','Interest of '+rate+'% is deferred and paid at the balloon');
     }
   }
+  add(i.nver===true?'ok':'bad', i.nver===true? 'NOI checked against the OM and available financials' : 'Check the NOI against the OM and any available financials (use the lower number if they disagree), then tick the box.');
   var T=(isNaN(termIn)||termIn<=0)?15:termIn;
   if(pct!==null&&pmtOk&&downOk&&feeOk&&price<=20000000&&cap>=5){
     var dd={price:price,noi:noi,down:down,fee:fee,pmt:pmt,mode:mode,rate:rate,bandMax:maxPmt}; var uw=bbUnderwrite(dd,T); out.uw=uw;
@@ -176,18 +179,18 @@ function loiHtml(v,f){
   '<h3>Seller Signature</h3><p style="margin-top:26px">________________________________________<br>Seller Name (Print)</p><p style="margin-top:22px">________________________________________<br>Date</p>';
 }
 if(typeof document!=='undefined'){
-  var ids=['addr','price','noi','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
-  (function(){ var q=new URLSearchParams(location.search); ids.forEach(function(id){ if(q.has(id)){ var el=document.getElementById(id), v=q.get(id).slice(0,200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
+  var ids=['addr','price','noi','nsrc','nver','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
+  (function(){ var q=new URLSearchParams(location.search); ids.forEach(function(id){ if(q.has(id)&&document.getElementById(id).type!=='checkbox'){ var el=document.getElementById(id), v=q.get(id).slice(0,200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
   var last=null;
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
   function render(){
-    var f={}; ids.forEach(function(id){ f[id]=document.getElementById(id).value; });
+    var f={}; ids.forEach(function(id){ var el=document.getElementById(id); f[id]=el.type==='checkbox'?el.checked:el.value; });
     var r=evaluate(f), v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list'), L=document.getElementById('loi');
     last=null; document.getElementById('bsend').style.display='none'; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; L.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,t:r.v.term,r:r.v.rate,mo:r.v.mode,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),ns:f.nsrc,nv:f.nver===true?1:0,m:r.v.pmt,t:r.v.term,r:r.v.rate,mo:r.v.mode,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
     else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmt(e); render(); }); el.addEventListener('change',render); });
