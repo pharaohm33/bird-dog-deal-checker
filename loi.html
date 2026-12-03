@@ -223,7 +223,7 @@ if(typeof document!=='undefined'){
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmt(e); render(); }); el.addEventListener('change',render); });
   document.getElementById('bcopy').onclick=function(){ if(!last) return; var t=last.innerText; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ var b=document.getElementById('bcopy'); b.textContent='Copied'; setTimeout(function(){b.textContent='Copy LOI text';},1800); },function(){ var s=window.getSelection(),rg=document.createRange(); rg.selectNodeContents(last); s.removeAllRanges(); s.addRange(rg); }); };
   document.getElementById('bprint').onclick=function(){ window.print(); };
-  document.getElementById('mode').addEventListener('change',function(){ if(this.value==='io'){ var rv=num(document.getElementById('rate').value); if(isNaN(rv)||rv<=0) autoMax=true; } render(); });
+  document.getElementById('mode').addEventListener('change',function(){ if(this.value==='po'){ document.getElementById('rate').value='0'; autoMax=false; } if(this.value==='io'){ var rv=num(document.getElementById('rate').value); if(isNaN(rv)||rv<=0) autoMax=true; } render(); });
   (function(){ var rv=num(document.getElementById('rate').value); if(document.getElementById('mode').value==='io'&&(isNaN(rv)||rv<=0)) autoMax=true; })();
   render();
 }
