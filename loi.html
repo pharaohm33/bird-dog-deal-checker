@@ -48,7 +48,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
 <li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
 <li><b>Interest is optional</b> if the seller wants it: <b>deferred to the balloon</b> with principal-only payments (this page shows the highest rate that works on your deal), or <b>interest only up to 4%</b> if the payment still fits the sliding scale and the underwrite check.</li>
-<li><b>Balloon: 15 years to start.</b> You can offer a shorter balloon, down to the shortest term this generator shows works on your deal. A balloon shorter than 15 years is written with an end buyer review contingency.</li>
+<li><b>Balloon: 15 years to start.</b> You can offer a shorter balloon, down to the shortest term this generator shows works on your deal.</li>
 <li>Non-binding LOI, appraisal contingency at the price, 60-day close. All terms subject to end buyer approval.</li>
 </ul></div>
 
@@ -138,7 +138,7 @@ function evaluate(i){
     if(!whole) add('bad','Balloon term '+(isNaN(termIn)?'':T+' years ')+'must be a whole number of years from 1 to 15.');
     else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years with these terms. Lower the interest rate or the monthly payment, or pass.');
     else if(T<uw.minYears) add('bad','A '+T+' year balloon is too short for this deal. The shortest that works is '+uw.minYears+' years.');
-    else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)'+(T<15?'. The LOI is written with an end buyer review contingency.':''));
+    else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)');
     if(whole){ var mr=bbMaxRate(Object.assign({},dd,{rate:0,pmt:mode==='io'?0:pmt}),T); add('ok', mode==='io'? 'Highest interest-only rate that fits this deal: '+(mr===null?'none':mr+'%')+' (4% cap)' : 'Highest interest you can defer to the balloon on this deal: '+(mr===null?'0':mr)+'%'); }
     if(whole&&uw.minYears!==null&&T>=uw.minYears&&!uw.pass) add('bad','Initial underwrite check: does not run at these terms. Lower the monthly payment or the down payment.');
     else if(whole&&uw.pass) add('ok','Initial underwrite check: pass');
@@ -195,7 +195,7 @@ function loiHtml(v,f){
   '<h3>Timeline</h3>'+
   '<p class="ind">Due Diligence: 30 days from Purchase and Sales Agreement</p>'+
   '<p class="ind">Closing: Within 60 days of Purchase and Sales Agreement</p>'+
-  '<p class="ind">Purchase subject to satisfactory appraisal at or above total purchase price</p>'+(T<15?'<p class="ind">Balloon term shorter than 15 years is subject to end buyer review.</p>':'')+
+  '<p class="ind">Purchase subject to satisfactory appraisal at or above total purchase price</p>'+
   '<h3>Acquisition Specialist</h3>'+
   '<p>'+ent+'</p>'+(nm?'<p>'+nm+'</p>':'')+(ph?'<p>'+ph+'</p>':'')+(em?'<p>'+em+'</p>':'')+
   '<h3>Seller Signature</h3><p style="margin-top:26px">________________________________________<br>Seller Name (Print)</p><p style="margin-top:22px">________________________________________<br>Date</p>';
