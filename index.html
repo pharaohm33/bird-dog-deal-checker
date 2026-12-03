@@ -63,7 +63,7 @@ th{background:#0b4f6c;color:#fff;font-size:12px}
 
 <p class="foot">All terms are subject to end buyer approval and may have slight variation. For brokers and partners only. Please do not forward to sellers.</p>
 
-<div class="card"><h2>Next steps</h2><div class="nextlinks"><a href="buy-box.html">Read the Buy Box</a><a class="alt" href="loi.html">Generate the LOI</a><a class="alt" href="guide.html">Step-by-Step Guide</a><a class="alt" href="mailto:suedebuffalofficial@gmail.com?subject=Signed%20LOI">Send a signed LOI</a></div><p class="foot">Do not contact us before you have a signed LOI. If a deal does not fit the checks, pass.</p></div></div></div>
+<div class="card"><h2>Next steps</h2><div class="nextlinks"><a href="buy-box.html">Read the Buy Box</a><a class="alt" href="loi.html">Generate the LOI</a><a class="alt" href="guide.html">Step-by-Step Guide</a><a class="alt" id="sendlink" href="mailto:suedebuffalofficial@gmail.com?subject=Signed%20LOI">Send a signed LOI</a></div><p class="foot">Do not contact us before you have a signed LOI. If a deal does not fit the checks, pass.</p></div></div></div>
 <script>
 function num(v){ if(v===undefined||v===null) return NaN; var s=String(v).replace(/[$,%\s]/g,''); return s===''?NaN:Number(s); }
 function band(down){ if(down>=10&&down<=17.999) return 19; if(down>=18&&down<=22.999) return 14; if(down>=23&&down<=30) return 8; return null; }
@@ -97,6 +97,8 @@ function evaluate(i){
   out.feeAmt=price*fee/100; out.feeMax=price*0.03;
   return out;
 }
+function dealCode(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDEAL-CODE: '+code+'\n\n(Please attach the signed LOI. Do not edit the deal code.)'; return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
 if(typeof document!=='undefined'){
   var ids=['price','noi','units','occ','debt','down','fee'];
   function fmtInput(e){ var el=e.target; if(['price','noi','units','debt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
@@ -106,7 +108,7 @@ if(typeof document!=='undefined'){
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Most you can offer the seller each month:<div class="pay">'+money(r.pay)+' a month</div><div class="small">'+r.pct+'% of monthly NOI. If you are not sure, use '+money(r.safe)+' a month (3%). Put it in the LOI, get it signed, then send us the signed LOI.</div><div class="small">Your fee: <b>'+money(r.feeAmt)+'</b> ('+num(document.getElementById('fee').value)+'% of the price). 3% of the price is '+money(r.feeMax)+', the most you can earn.</div>'; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Most you can offer the seller each month:<div class="pay">'+money(r.pay)+' a month</div><div class="small">'+r.pct+'% of monthly NOI. If you are not sure, use '+money(r.safe)+' a month (3%). Put it in the LOI, get it signed, then send us the signed LOI.</div><div class="small">Your fee: <b>'+money(r.feeAmt)+'</b> ('+num(document.getElementById('fee').value)+'% of the price). 3% of the price is '+money(r.feeMax)+', the most you can earn.</div><div class="small">Initial underwrite check: <b>Pass</b></div>'; var sl=document.getElementById('sendlink'); if(sl) sl.href=sendHref('Signed LOI','Signed LOI attached. The deal passes the checker.',{v:1,a:'',p:num(i.price),n:num(i.noi),u:num(i.units),o:num(i.occ),d:num(i.debt),dn:num(i.down),f:num(i.fee),m:r.pay}); }
     else { v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass, and do not send it to us.'; }
   }
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmtInput(e); render(); }); });

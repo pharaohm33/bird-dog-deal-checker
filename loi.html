@@ -70,7 +70,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div id="verdict" class="verdict wait">Fill in the numbers above.</div>
 <div class="card" id="checks" style="display:none"><h2>Checks</h2><div id="list"></div></div>
 
-<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button></div>
+<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button><a id="bsend" class="alt" style="display:none;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;background:#fff;color:#0b4f6c;border:1px solid #0b4f6c" href="#">Email us the signed LOI</a></div>
 <p class="foot">All terms are subject to end buyer approval and may have slight variation. Get the seller to sign it, then send us the signed LOI. Do not contact us before that. For brokers and partners only.</p>
 </div>
 
@@ -112,6 +112,8 @@ function evaluate(i){
   }
   return out;
 }
+function dealCode(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDEAL-CODE: '+code+'\n\n(Please attach the signed LOI. Do not edit the deal code.)'; return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
 function loiHtml(v,f){
   var today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
   var addr=esc(f.addr)||'[Property Address]';
@@ -147,12 +149,12 @@ if(typeof document!=='undefined'){
   function render(){
     var f={}; ids.forEach(function(id){ f[id]=document.getElementById(id).value; });
     var r=evaluate(f), v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list'), L=document.getElementById('loi');
-    last=null; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
+    last=null; document.getElementById('bsend').style.display='none'; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; L.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.'; L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
-    else { v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
+    else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
   ids.forEach(function(id){ document.getElementById(id).addEventListener('input',function(e){ fmt(e); render(); }); });
   document.getElementById('bcopy').onclick=function(){ if(!last) return; var t=last.innerText; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ var b=document.getElementById('bcopy'); b.textContent='Copied'; setTimeout(function(){b.textContent='Copy LOI text';},1800); },function(){ var s=window.getSelection(),rg=document.createRange(); rg.selectNodeContents(last); s.removeAllRanges(); s.addRange(rg); }); };
