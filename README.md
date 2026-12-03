@@ -11,4 +11,4 @@ Live at https://partners.sendmyseller.com (GitHub Pages):
 
 Everything is plain HTML, no build step, no tracking.
 
-All terms are subject to end buyer approval and may have slight variation. For brokers and partners only.
+For brokers and partners only.
