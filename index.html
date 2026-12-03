@@ -41,6 +41,7 @@ th{background:#0b4f6c;color:#fff;font-size:12px}
 <div><label for="units">Number of units</label><input id="units" inputmode="numeric" placeholder="50"></div>
 <div><label for="occ">Occupancy (%)</label><input id="occ" inputmode="decimal" placeholder="90"></div>
 <div><label for="debt">Existing debt on the property ($)</label><input id="debt" inputmode="numeric" placeholder="1,500,000 (enter 0 if none)"></div>
+<div class="full" id="caprate" style="background:#f2f6f9;border-left:4px solid #8a95a1;border-radius:6px;padding:9px 12px;font-size:14px">Cap rate (in-place NOI &divide; price): <b>enter the price and NOI</b></div>
 </div></div>
 
 <div class="card"><h2>2. Your offer</h2>
@@ -80,7 +81,7 @@ function evaluate(i){
   else add('bad','Price '+money(price)+' is over $20M. Pass on this one.');
   add(occ>=80?'ok':'bad', occ>=80? 'Occupancy '+occ+'% (80%+ is required)' : 'Occupancy '+occ+'% is under 80%.');
   var cap=noi/price*100;
-  add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% (5%+ is required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
+  if(cap>9) add('warn','Cap rate '+cap.toFixed(2)+'% is unusually high. Check the NOI against the OM and financials (inflated or pro forma?) and check the price.'); add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% on the in-place NOI (5%+ is required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
   var debtPct=debt/price*100;
   add(debtPct<20?'ok':'bad', debtPct<20? 'Existing debt is '+debtPct.toFixed(1)+'% of the price (under 20% is required)' : 'Existing debt is '+debtPct.toFixed(1)+'% of the price. It must be under 20%.');
   var feeOk=fee>=0&&fee<=3;
@@ -103,7 +104,9 @@ function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDE
 if(typeof document!=='undefined'){
   var ids=['price','noi','units','occ','debt','down','fee'];
   function fmtInput(e){ var el=e.target; if(['price','noi','units','debt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
+  function updCap(p,n){ var P=num(p),N=num(n),el=document.getElementById('caprate'); if(!el) return; if(isNaN(P)||isNaN(N)||P<=0){ el.style.borderLeftColor='#8a95a1'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b>enter the price and NOI</b>'; return; } var c=N/P*100, bad=c<5, hi=c>9; el.style.borderLeftColor=bad?'#b42318':hi?'#b7791f':'#12805c'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b style="font-size:18px">'+c.toFixed(2)+'%</b> &nbsp;'+(bad?'Under 5%. This does not fit.':hi?'Unusually high. Check the NOI against the OM and financials: it may be inflated or pro forma, or the price may be wrong.':'5% or higher, OK.'); }
   function render(){
+    updCap(document.getElementById('price').value,document.getElementById('noi').value);
     var i={}; ids.forEach(function(id){ i[id]=document.getElementById(id).value; });
     var r=evaluate(i), v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list');
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; return; }

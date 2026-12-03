@@ -63,6 +63,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="units">Number of units</label><input id="units" inputmode="numeric" placeholder="50"></div>
 <div><label for="occ">Occupancy (%)</label><input id="occ" inputmode="decimal" placeholder="90"></div>
 <div><label for="debt">Existing debt on the property ($)</label><input id="debt" inputmode="numeric" placeholder="enter 0 if none"></div>
+<div class="full" id="caprate" style="background:#f2f6f9;border-left:4px solid #8a95a1;border-radius:6px;padding:9px 12px;font-size:14px">Cap rate (in-place NOI &divide; price): <b>enter the price and NOI</b></div>
 </div></div>
 
 <div class="card"><h2>2. The offer</h2>
@@ -110,7 +111,7 @@ function evaluate(i){
   add(units>=10?'ok':'bad', units>=10? units+' units (10+ required)' : units+' units. We need 10+ units.');
   add(price<=20000000?'ok':'bad', price<=20000000? 'Price '+money(price)+' is $20M or less' : 'Price '+money(price)+' is over $20M. Pass.');
   add(occ>=80?'ok':'bad', occ>=80? 'Occupancy '+occ+'% (80%+ required)' : 'Occupancy '+occ+'% is under 80%.');
-  var cap=noi/price*100; add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% (5%+ required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
+  var cap=noi/price*100; if(cap>9) add('warn','Cap rate '+cap.toFixed(2)+'% is unusually high. Check the NOI against the OM and financials (inflated or pro forma?) and check the price.'); add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% on the in-place NOI (5%+ required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
   var dp=debt/price*100; add(dp<20?'ok':'bad', dp<20? 'Existing debt '+dp.toFixed(1)+'% of the price (under 20% required)' : 'Existing debt '+dp.toFixed(1)+'% of the price. Must be under 20%.');
   var feeOk=fee>=0&&fee<=3; add(feeOk?'ok':'bad', feeOk? 'Your fee '+fee+'% of the price = '+money(price*fee/100)+' (3% at most)' : 'Your fee '+fee+'% is over the 3% maximum.');
   var downOk=down>=10&&down<=30; add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : 'Total down payment '+down+'% is outside 10% to 30%.');
@@ -159,6 +160,7 @@ function sendHref(subject,f,v,o){
   var lines=['Signed LOI attached for '+(f.addr||'a new deal')+'.','',
    'DEAL SUMMARY',
    'Price: '+money(num(f.price))+'  |  Units: '+num(f.units)+'  |  Occupancy: '+num(f.occ)+'%',
+   'Cap rate (in-place NOI / price): '+(num(f.noi)/num(f.price)*100).toFixed(2)+'%',
    'NOI: '+money(num(f.noi))+'  |  Source: '+(SRC[f.nsrc]||f.nsrc)+'  |  Checked against OM/financials: '+(f.nver===true?'Yes':'No'),
    'Listing link: '+(f.link&&String(f.link).trim()?String(f.link).trim():'none'),
    'Existing debt: '+money(num(f.debt)),
@@ -203,7 +205,9 @@ if(typeof document!=='undefined'){
   (function(){ var q=new URLSearchParams(location.search); if(q.get('nver')==='1') document.getElementById('nver').checked=true; ids.forEach(function(id){ if(q.has(id)&&document.getElementById(id).type!=='checkbox'){ var el=document.getElementById(id), v=q.get(id).slice(0,id==='link'?600:200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
   var last=null;
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
+  function updCap(p,n){ var P=num(p),N=num(n),el=document.getElementById('caprate'); if(!el) return; if(isNaN(P)||isNaN(N)||P<=0){ el.style.borderLeftColor='#8a95a1'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b>enter the price and NOI</b>'; return; } var c=N/P*100, bad=c<5, hi=c>9; el.style.borderLeftColor=bad?'#b42318':hi?'#b7791f':'#12805c'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b style="font-size:18px">'+c.toFixed(2)+'%</b> &nbsp;'+(bad?'Under 5%. This does not fit.':hi?'Unusually high. Check the NOI against the OM and financials: it may be inflated or pro forma, or the price may be wrong.':'5% or higher, OK.'); }
   function render(){
+    updCap(document.getElementById('price').value,document.getElementById('noi').value);
     var f={}; ids.forEach(function(id){ var el=document.getElementById(id); f[id]=el.type==='checkbox'?el.checked:el.value; });
     var r=evaluate(f), v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list'), L=document.getElementById('loi');
     document.querySelectorAll('.navsend').forEach(function(a){ a.href='loi.html#send'; }); last=null; document.getElementById('bsend').style.display='none'; document.getElementById('bshare').disabled=true; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
