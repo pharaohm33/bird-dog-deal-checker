@@ -1,5 +1,7 @@
 // Underwrite core. Principal-only: first loan auto-sized at the lowest LTV that covers day-1 cash incl. reserves, then DSCR, day-1 cash flow and a balloon-date sale exit check. Interest-only: leverage is REDUCED to the highest LTV where DSCR, day-1 cash flow and the sale exit all work (most cash left in the deal), then the loan cash must cover seller cash, fees, your 3% and reserves.
-var BB_A = { rate:8, amort:30, dscr:1.25, appr:3, saleCost:6, minProfit:5, points:2, tf:2.5, other:3, myFee:3, maxLtv:45, stdTerm:15, reserveMonths:6 };
+var BB_A = { rate:8, amort:30, dscr:1.25, appr:3, saleCost:6, minProfit:5, points:2, tf:2.5, esc1:2, esc2:1.5, other:0, myFee:3, maxLtv:45, stdTerm:15, reserveMonths:6 };
+// Double escrow fees as % of price (from the admin template): 1st escrow esc1% of price + 2nd escrow esc2% of the seller note (price minus total down), plus any other costs.
+function bbEsc(d,A){ return A.esc1+A.esc2*(1-d.down/100)+(A.other||0); }
 function bbPmtPI(L,rate,yrs){ var r=rate/1200,n=yrs*12; return r===0?L/n:L*r/(1-Math.pow(1+r,-n)); }
 function bbBalPI(L,rate,yrs,mo){ var r=rate/1200,n=yrs*12; return r===0?Math.max(0,L-L/n*mo):L*(Math.pow(1+r,n)-Math.pow(1+r,mo))/(Math.pow(1+r,n)-1); }
 function bbMinCF(P){ var pts=[[1e6,0],[5e6,2000],[10e6,5000],[15e6,5000],[30e6,10000],[60e6,20000],[90e6,30000]]; if(P<=pts[0][0]) return 0; for(var k=1;k<pts.length;k++){ if(P<=pts[k][0]){ var a=pts[k-1],b=pts[k]; return a[1]+(b[1]-a[1])*(P-a[0])/(b[0]-a[0]); } } return pts[pts.length-1][1]*P/pts[pts.length-1][0]; }
@@ -14,11 +16,11 @@ function bbUnderwrite(d,T,A){
   if(d.mode==='io') return bbUnderwriteIO(d,T,A,out);
   // Lowest first-loan LTV whose cash covers seller cash, fees, your 3% and the reserves (reserveMonths of first-loan payment + seller payment).
   var ltv=null, L, pmt1, k;
-  for(k=1;k<=Math.round(A.maxLtv*2);k++){ L=P*(k/2)/100; pmt1=bbPmtPI(L,A.rate,A.amort); if(L*(1-A.points/100)>=P*(s+d.fee+A.myFee+A.tf+A.other)/100+A.reserveMonths*(pmt1+d.pmt)){ ltv=k/2; break; } }
+  for(k=1;k<=Math.round(A.maxLtv*2);k++){ L=P*(k/2)/100; pmt1=bbPmtPI(L,A.rate,A.amort); if(L*(1-A.points/100)>=P*(s+d.fee+A.myFee+A.tf+bbEsc(d,A))/100+A.reserveMonths*(pmt1+d.pmt)){ ltv=k/2; break; } }
   out.ltv=ltv;
   if(ltv===null){ out.notes.push('Even at the '+A.maxLtv+'% max LTV the first loan cash does not cover the seller, the fees, your 3% and '+A.reserveMonths+' months of reserves.'); return out; }
   L=P*ltv/100; pmt1=bbPmtPI(L,A.rate,A.amort); out.loan=L; out.pmt1=pmt1;
-  out.cashAvail=L*(1-A.points/100); out.reserves=A.reserveMonths*(pmt1+d.pmt); out.cashNeed=P*(s+d.fee+A.myFee+A.tf+A.other)/100+out.reserves; out.surplus=out.cashAvail-out.cashNeed;
+  out.cashAvail=L*(1-A.points/100); out.reserves=A.reserveMonths*(pmt1+d.pmt); out.cashNeed=P*(s+d.fee+A.myFee+A.tf+bbEsc(d,A))/100+out.reserves; out.surplus=out.cashAvail-out.cashNeed;
   out.dscr=(d.noi/12)/pmt1; out.dscrOk=out.dscr>=A.dscr; if(!out.dscrOk) out.notes.push('First loan debt coverage '+out.dscr.toFixed(2)+'x is under '+A.dscr+'x.');
   out.cf=d.noi/12-pmt1-d.pmt; out.cfMin=bbMinCF(P); out.cfOk=out.cf>=out.cfMin; if(!out.cfOk) out.notes.push('Day-1 cash flow '+Math.floor(out.cf)+'/mo is under the end buyer minimum '+Math.floor(out.cfMin)+'/mo.');
   out.principal=P*(1-d.down/100);
@@ -37,7 +39,7 @@ function bbUnderwriteIO(d,T,A,out){
   out.ltv=best.ltv; out.loan=best.L; out.pmt1=best.pmt1; out.dscr=best.dscr; out.dscrOk=true; out.cf=best.cf; out.cfOk=true; out.exits.push(best.x); out.exitOk=true;
   for(var t=1;t<=A.stdTerm;t++){ if(bbExit(d,best.L,t,A).ok){ out.minYears=t; break; } }
   out.cashAvail=best.L*(1-A.points/100); out.reserves=A.reserveMonths*(best.pmt1+d.pmt);
-  out.cashNeed=P*(s+d.fee+A.myFee+A.tf+A.other)/100+out.reserves; out.surplus=out.cashAvail-out.cashNeed; out.cashOk=out.surplus>=0;
+  out.cashNeed=P*(s+d.fee+A.myFee+A.tf+bbEsc(d,A))/100+out.reserves; out.surplus=out.cashAvail-out.cashNeed; out.cashOk=out.surplus>=0;
   if(!out.cashOk) out.notes.push('The first loan at this leverage ('+best.ltv+'% LTV) does not leave enough cash for the seller, the fees, your 3% and '+A.reserveMonths+' months of reserves (short by '+Math.round(-out.surplus)+').');
   out.pass=out.cashOk; return out;
 }
