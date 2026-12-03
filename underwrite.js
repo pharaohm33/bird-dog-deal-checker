@@ -3,10 +3,13 @@ var BB_A = { rate:8, amort:30, dscr:1.25, appr:3, saleCost:6, minProfit:5, point
 function bbPmtPI(L,rate,yrs){ var r=rate/1200,n=yrs*12; return r===0?L/n:L*r/(1-Math.pow(1+r,-n)); }
 function bbBalPI(L,rate,yrs,mo){ var r=rate/1200,n=yrs*12; return r===0?Math.max(0,L-L/n*mo):L*(Math.pow(1+r,n)-Math.pow(1+r,mo))/(Math.pow(1+r,n)-1); }
 function bbMinCF(P){ var pts=[[1e6,0],[5e6,2000],[10e6,5000],[15e6,5000],[30e6,10000],[60e6,20000],[90e6,30000]]; if(P<=pts[0][0]) return 0; for(var k=1;k<pts.length;k++){ if(P<=pts[k][0]){ var a=pts[k-1],b=pts[k]; return a[1]+(b[1]-a[1])*(P-a[0])/(b[0]-a[0]); } } return pts[pts.length-1][1]*P/pts[pts.length-1][0]; }
-function bbExit(d,L,T,A){ var P=d.price, principal=P*(1-d.down/100), V=P*Math.pow(1+A.appr/100,T), net=V*(1-A.saleCost/100), Lb=bbBalPI(L,A.rate,A.amort,T*12), sb=Math.max(0,principal-d.pmt*12*T), profit=net-Lb-sb; return {yr:T,profit:profit,pct:profit/P*100,ok:profit/P*100>=A.minProfit,sellerBal:sb,loanBal:Lb}; }
-// d: {price,noi,down,fee,pmt}; T: balloon term in years (default 15). Returns pass, ltv, minYears (shortest whole-year balloon that still nets the profit floor), exits, notes.
+// Seller balance owed at the balloon date. mode 'io': interest-only, principal due at the balloon. Otherwise: flat monthly principal payment, with any interest rate accruing (simple, on the declining balance) and deferred to the balloon.
+function bbOwed(d,principal,T){ if(d.mode==='io') return principal; var n=Math.round(T*12), r=(d.rate||0)/1200, b=principal, acc=0; for(var k=0;k<n;k++){ acc+=b*r; b=Math.max(0,b-d.pmt); } return b+acc; }
+function bbExit(d,L,T,A){ var P=d.price, principal=P*(1-d.down/100), V=P*Math.pow(1+A.appr/100,T), net=V*(1-A.saleCost/100), Lb=bbBalPI(L,A.rate,A.amort,T*12), sb=bbOwed(d,principal,T), profit=net-Lb-sb; return {yr:T,profit:profit,pct:profit/P*100,ok:profit/P*100>=A.minProfit,sellerBal:sb,loanBal:Lb}; }
+// d: {price,noi,down,fee,pmt,rate,mode,bandMax}; T: balloon term in years (default 15). Returns pass, ltv, minYears (shortest whole-year balloon that still nets the profit floor), exits, notes.
 function bbUnderwrite(d,T,A){
   A=A||BB_A; T=T||A.stdTerm; var P=d.price, s=d.down-d.fee;
+  if(d.mode==='io'){ d=Object.assign({},d,{pmt:P*(1-d.down/100)*(d.rate||0)/1200}); }
   var out={pass:false,notes:[],exits:[],minYears:null};
   var need=s+d.fee+A.myFee+A.tf+A.other;
   var ltv=Math.ceil(need/(1-A.points/100)*2)/2; out.ltv=ltv;
@@ -20,3 +23,5 @@ function bbUnderwrite(d,T,A){
   out.exitOk=x.ok; out.pass=out.dscrOk&&out.cfOk&&out.exitOk;
   return out;
 }
+// Highest note interest rate (0.25 steps) that still passes: deferred-to-balloon rate for principal-only, or the interest-only rate (4% cap, and the payment must stay within d.bandMax).
+function bbMaxRate(d,T,A){ A=A||BB_A; var best=null, cap=d.mode==='io'?4:15; for(var r=(d.mode==='io'?0.25:0); r<=cap+1e-9; r+=0.25){ var dd=Object.assign({},d,{rate:r}); var u=bbUnderwrite(dd,T,A); var pm=dd.mode==='io'?d.price*(1-d.down/100)*r/1200:dd.pmt; if(u.pass&&(d.mode!=='io'||d.bandMax===undefined||pm<=d.bandMax)) best=r; else break; } return best; }

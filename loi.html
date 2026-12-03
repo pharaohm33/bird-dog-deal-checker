@@ -35,7 +35,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 @media print{.sitenav,.noprint{display:none!important}body{background:#fff}.page{padding:0;max-width:none}#loi{border:0;padding:0}}
 </style></head><body>
 <nav class="sitenav"><div class="inner"><span class="brand">Suede Buffalo</span>
-<a href="index.html">Deal Checker</a><a href="loi.html" class="active">LOI Generator</a><a href="buy-box.html">Buy Box</a><a href="guide.html">Step-by-Step Guide</a><a href="mailto:suedebuffalofficial@gmail.com?subject=Signed%20LOI">Send a Signed LOI</a></div></nav>
+<a href="index.html">Deal Checker</a><a href="loi.html" class="active">LOI Generator</a><a href="buy-box.html">Buy Box</a><a href="guide.html">Step-by-Step Guide</a><a href="mailto:suedebuffalofficial@gmail.com?subject=Signed%20LOI">Got a Signed LOI? Send here</a></div></nav>
 <div class="page gen"><div class="wrap">
 <div class="noprint">
 <h1>Non Binding LOI Generator</h1>
@@ -46,7 +46,8 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (actual T-12 NOI &divide; price).</li>
 <li>Existing debt <b>under 20%</b> of the price, and the seller's cash (without any fee) covers it.</li>
 <li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
-<li>Seller carries a <b>2nd lien at 0%</b>. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
+<li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
+<li><b>Interest is optional</b> if the seller wants it: <b>deferred to the balloon</b> with principal-only payments (this page shows the highest rate that works on your deal), or <b>interest only up to 4%</b> if the payment still fits the sliding scale and the underwrite check.</li>
 <li><b>Balloon: 15 years to start.</b> You can offer a shorter balloon, down to the shortest term this generator shows works on your deal. A balloon shorter than 15 years is written with an end buyer review contingency.</li>
 <li>Non-binding LOI, appraisal contingency at the price, 60-day close. All terms subject to end buyer approval.</li>
 </ul></div>
@@ -65,8 +66,10 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div class="grid">
 <div><label for="down">Total down payment (% of price) <span class="hint">your fee included</span></label><input id="down" inputmode="decimal" placeholder="20"></div>
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
+<div><label for="mode">Payment type <span class="hint">to the seller</span></label><select id="mode" style="width:100%;padding:9px 10px;border:1px solid #c8d1d9;border-radius:7px;font-size:15px;background:#fff"><option value="po">Principal only (flat monthly principal)</option><option value="io">Interest only (principal due at the balloon)</option></select></div>
+<div><label for="rate">Interest rate on the note (%) <span class="hint">0 = none. Principal only: deferred to the balloon. Interest only: 4% at most.</span></label><input id="rate" inputmode="decimal" value="0"></div>
 <div><label for="term">Balloon term (years) <span class="hint">starts at 15, you can go shorter</span></label><input id="term" inputmode="numeric" value="15"></div>
-<div><label for="pmt">Monthly payment to the seller ($) <span class="hint">blank = the maximum</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
+<div><label for="pmt">Monthly principal payment ($) <span class="hint">blank = the maximum. Ignored for interest only.</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
 <p class="foot">Do not start at 30%. It is the last resort.</p></div>
 
@@ -81,7 +84,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div id="verdict" class="verdict wait">Fill in the numbers above.</div>
 <div class="card" id="checks" style="display:none"><h2>Checks</h2><div id="list"></div></div>
 
-<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button><a id="bsend" class="alt" style="display:none;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;background:#fff;color:#0b4f6c;border:1px solid #0b4f6c" href="#">Email us the signed LOI</a></div>
+<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button><a id="bsend" class="alt" style="display:none;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;background:#fff;color:#0b4f6c;border:1px solid #0b4f6c" href="#">Got a Signed LOI? Send here</a></div>
 <p class="foot">All terms are subject to end buyer approval and may have slight variation. Get the seller to sign it, then send us the signed LOI. Do not contact us before that. For brokers and partners only.</p>
 </div>
 
@@ -95,8 +98,8 @@ function band(d){ if(d>=10&&d<18) return 19; if(d>=18&&d<23) return 14; if(d>=23
 function money(n){ return '$'+Math.round(n).toLocaleString('en-US'); }
 function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function evaluate(i){
-  var price=num(i.price),noi=num(i.noi),units=num(i.units),occ=num(i.occ),debt=num(i.debt),down=num(i.down),fee=num(i.fee),pmtIn=num(i.pmt),termIn=num(i.term);
-  var out={ready:false,fits:false,checks:[]};
+  var price=num(i.price),noi=num(i.noi),units=num(i.units),occ=num(i.occ),debt=num(i.debt),down=num(i.down),fee=num(i.fee),pmtIn=num(i.pmt),termIn=num(i.term),rateIn=num(i.rate),mode=(i.mode==='io')?'io':'po';
+  var out={ready:false,fits:false,checks:[]}; var rate=(isNaN(rateIn)||rateIn<0)?0:rateIn;
   if([price,noi,units,occ,debt,down,fee].some(isNaN)||price<=0) return out;
   out.ready=true;
   function add(s,t){ out.checks.push({state:s,text:t}); }
@@ -111,27 +114,34 @@ function evaluate(i){
   var sellerCash=price*(down-fee)/100;
   if(downOk&&feeOk) add(sellerCash>=debt?'ok':'bad', sellerCash>=debt? 'The seller\'s cash ('+money(sellerCash)+', without your fee) covers the existing debt ('+money(debt)+')' : 'The seller\'s cash ('+money(sellerCash)+', without your fee) does NOT cover the existing debt ('+money(debt)+').');
   var pct=downOk?band(down):null, maxPmt=pct===null?null:Math.floor(noi/12*pct/100);
-  var pmt=maxPmt, pmtOk=true;
+  var pmt=maxPmt, pmtOk=true, principal0=price*(1-down/100);
   if(maxPmt!==null){
-    if(!isNaN(pmtIn)&&pmtIn>0){ pmt=pmtIn; pmtOk=pmtIn<=maxPmt; }
-    add(pmtOk?'ok':'bad', pmtOk? 'Monthly payment '+money(pmt)+' is within the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI)' : 'Monthly payment '+money(pmtIn)+' is over the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI).');
+    if(mode==='io'){
+      if(rate<=0||rate>4){ pmtOk=false; add('bad','Interest only needs a rate above 0% and no more than 4%.'); }
+      else { pmt=principal0*rate/1200; pmtOk=pmt<=maxPmt; add(pmtOk?'ok':'bad', pmtOk? 'Interest only at '+rate+'% is '+money(pmt)+' a month (within the maximum '+money(maxPmt)+', '+pct+'% of monthly NOI)' : 'Interest only at '+rate+'% is '+money(pmt)+' a month, over the maximum '+money(maxPmt)+'. Lower the rate.'); }
+    } else {
+      if(!isNaN(pmtIn)&&pmtIn>0){ pmt=pmtIn; pmtOk=pmtIn<=maxPmt; }
+      add(pmtOk?'ok':'bad', pmtOk? 'Monthly payment '+money(pmt)+' is within the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI)' : 'Monthly payment '+money(pmtIn)+' is over the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI).');
+      if(rate>0&&pmtOk) add('ok','Interest of '+rate+'% is deferred and paid at the balloon');
+    }
   }
   var T=(isNaN(termIn)||termIn<=0)?15:termIn;
   if(pct!==null&&pmtOk&&downOk&&feeOk&&price<=20000000&&cap>=5){
-    var uw=bbUnderwrite({price:price,noi:noi,down:down,fee:fee,pmt:pmt},T); out.uw=uw;
+    var dd={price:price,noi:noi,down:down,fee:fee,pmt:pmt,mode:mode,rate:rate,bandMax:maxPmt}; var uw=bbUnderwrite(dd,T); out.uw=uw;
     var whole=Math.floor(T)===T&&T>=1&&T<=15;
     if(!whole) add('bad','Balloon term '+(isNaN(termIn)?'':T+' years ')+'must be a whole number of years from 1 to 15.');
-    else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years. Pass or lower the monthly payment.');
+    else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years with these terms. Lower the interest rate or the monthly payment, or pass.');
     else if(T<uw.minYears) add('bad','A '+T+' year balloon is too short for this deal. The shortest that works is '+uw.minYears+' years.');
     else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)'+(T<15?'. The LOI is written with an end buyer review contingency.':''));
+    if(whole){ var mr=bbMaxRate(Object.assign({},dd,{rate:0,pmt:mode==='io'?0:pmt}),T); add('ok', mode==='io'? 'Highest interest-only rate that fits this deal: '+(mr===null?'none':mr+'%')+' (4% cap)' : 'Highest interest you can defer to the balloon on this deal: '+(mr===null?'0':mr)+'%'); }
     if(whole&&uw.minYears!==null&&T>=uw.minYears&&!uw.pass) add('bad','Initial underwrite check: does not run at these terms. Lower the monthly payment or the down payment.');
     else if(whole&&uw.pass) add('ok','Initial underwrite check: pass');
   }
   out.fits=out.checks.every(function(c){return c.state!=='bad';})&&pct!==null&&!!out.uw&&out.uw.pass;
   if(out.fits){
-    var down$=price*down/100, fee$=price*fee/100, principal=price-down$, carry=pmt*12*T, balloon=principal-carry;
-    out.v={price:price,term:T,sellerCash:sellerCash,fee$:fee$,down$:down$,principal:principal,pmt:pmt,carry:carry,balloon:balloon,total:sellerCash+fee$+carry+balloon};
-    if(balloon<0){ out.fits=false; out.checks.push({state:'bad',text:'The monthly payments over '+T+' years ('+money(carry)+') would be more than the seller note ('+money(principal)+'). Lower the monthly payment.'}); }
+    var down$=price*down/100, fee$=price*fee/100, principal=price-down$, carry=pmt*12*T, owed=bbOwed(dd,principal,T), remaining=(mode==='io')?principal:Math.max(0,principal-carry), balloon=owed, interest=Math.max(0,owed-remaining);
+    out.v={price:price,term:T,mode:mode,rate:rate,interest:interest,sellerCash:sellerCash,fee$:fee$,down$:down$,principal:principal,pmt:pmt,carry:carry,balloon:balloon,total:sellerCash+fee$+carry+balloon};
+    if(mode==='po'&&principal-carry<0){ out.fits=false; out.checks.push({state:'bad',text:'The monthly payments over '+T+' years ('+money(carry)+') would be more than the seller note ('+money(principal)+'). Lower the monthly payment.'}); }
   }
   return out;
 }
@@ -147,15 +157,15 @@ function loiHtml(v,f){
   '<h3>What Seller Receives</h3>'+
   '<p class="ind">Seller Cash at Closing: '+money(v.sellerCash)+'</p>'+feeLine+
   '<p class="ind">Monthly Carry Payments (over '+T+'yr): '+money(v.carry)+'</p>'+
-  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+'</p>'+
-  '<p class="ind">Total Seller Economics: '+money(v.total)+'</p>'+
+  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+(v.interest>0?' (includes '+money(v.interest)+' of deferred interest)':'')+'</p>'+
+  '<p class="ind">Total Seller Economics: '+money(v.total)+(v.interest>0?' (includes deferred interest)':'')+'</p>'+
   '<h3>Seller Carry Note</h3>'+
   '<p class="ind">Position: 2nd Position — Secured by deed of trust recorded against the property.</p>'+
-  '<p class="ind">Principal Only: '+money(v.principal)+'</p>'+
+  (v.mode==='io'?'<p class="ind">Payment Structure: Interest Only at '+v.rate+'%, principal due at the balloon</p><p class="ind">Principal: '+money(v.principal)+'</p>':'<p class="ind">Principal Only: '+money(v.principal)+'</p>'+(v.rate>0?'<p class="ind">Interest: '+v.rate+'% simple interest on the declining balance, deferred and paid at the balloon</p>':''))+
   '<p class="ind">Term: '+T+' year(s) (balloon)</p>'+
-  '<p class="ind">Monthly Payment: '+money(v.pmt)+' /mo for '+(T*12)+' months</p>'+
+  '<p class="ind">Monthly Payment: '+money(v.pmt)+' /mo '+(v.mode==='io'?'(interest only)':'(principal)')+' for '+(T*12)+' months</p>'+
   '<p class="ind">Total Carry Payments: '+money(v.pmt)+'/mo × '+(T*12)+'mo = '+money(v.carry)+'</p>'+
-  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+'.</p>'+
+  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+(v.interest>0?', including deferred interest':'')+'.</p>'+
   '<p style="margin-top:10px">Balloon payoff subject to market conditions at time of sale. Buyer reserves the right to pay off the balloon before year '+T+'.</p>'+
   '<h3>Timeline</h3>'+
   '<p class="ind">Due Diligence: 30 days from Purchase and Sales Agreement</p>'+
@@ -166,7 +176,7 @@ function loiHtml(v,f){
   '<h3>Seller Signature</h3><p style="margin-top:26px">________________________________________<br>Seller Name (Print)</p><p style="margin-top:22px">________________________________________<br>Date</p>';
 }
 if(typeof document!=='undefined'){
-  var ids=['addr','price','noi','units','occ','debt','down','fee','pmt','term','ent','nm','ph','em'];
+  var ids=['addr','price','noi','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
   (function(){ var q=new URLSearchParams(location.search); ids.forEach(function(id){ if(q.has(id)){ var el=document.getElementById(id), v=q.get(id).slice(0,200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
   var last=null;
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
@@ -177,10 +187,10 @@ if(typeof document!=='undefined'){
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; L.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,t:r.v.term,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,t:r.v.term,r:r.v.rate,mo:r.v.mode,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
     else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
-  ids.forEach(function(id){ document.getElementById(id).addEventListener('input',function(e){ fmt(e); render(); }); });
+  ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmt(e); render(); }); el.addEventListener('change',render); });
   document.getElementById('bcopy').onclick=function(){ if(!last) return; var t=last.innerText; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ var b=document.getElementById('bcopy'); b.textContent='Copied'; setTimeout(function(){b.textContent='Copy LOI text';},1800); },function(){ var s=window.getSelection(),rg=document.createRange(); rg.selectNodeContents(last); s.removeAllRanges(); s.addRange(rg); }); };
   document.getElementById('bprint').onclick=function(){ window.print(); };
   render();
