@@ -41,6 +41,16 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <h1>Non Binding LOI Generator</h1>
 <p class="sub">Suede Buffalo LLC &nbsp;|&nbsp; Fills in our Non Binding LOI Template. Enter the deal and the offer. If it fits the buy box, the LOI is ready to copy or save as a PDF.</p>
 
+<div class="card"><h2>Offer requirements</h2>
+<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55">
+<li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (actual T-12 NOI &divide; price).</li>
+<li>Existing debt <b>under 20%</b> of the price, and the seller's cash (without any fee) covers it.</li>
+<li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
+<li>Seller carries a <b>2nd lien at 0%</b>. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
+<li><b>Balloon: 15 years to start.</b> You can offer a shorter balloon, down to the shortest term this generator shows works on your deal. A balloon shorter than 15 years is written with an end buyer review contingency.</li>
+<li>Non-binding LOI, appraisal contingency at the price, 60-day close. All terms subject to end buyer approval.</li>
+</ul></div>
+
 <div class="card"><h2>1. The deal</h2>
 <div class="grid">
 <div class="full"><label for="addr">Property address</label><input id="addr" placeholder="123 Main St, City, ST 00000"></div>
@@ -55,7 +65,8 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div class="grid">
 <div><label for="down">Total down payment (% of price) <span class="hint">your fee included</span></label><input id="down" inputmode="decimal" placeholder="20"></div>
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
-<div class="full"><label for="pmt">Monthly payment to the seller ($) <span class="hint">leave blank to use the maximum for your down payment</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
+<div><label for="term">Balloon term (years) <span class="hint">starts at 15, you can go shorter</span></label><input id="term" inputmode="numeric" value="15"></div>
+<div><label for="pmt">Monthly payment to the seller ($) <span class="hint">blank = the maximum</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
 <p class="foot">Do not start at 30%. It is the last resort.</p></div>
 
@@ -77,13 +88,14 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div id="loi" style="display:none;margin-top:16px"></div>
 </div></div>
 
+<script src="underwrite.js"></script>
 <script>
 function num(v){ var s=String(v==null?'':v).replace(/[$,%\s]/g,''); return s===''?NaN:Number(s); }
 function band(d){ if(d>=10&&d<18) return 19; if(d>=18&&d<23) return 14; if(d>=23&&d<=30) return 8; return null; }
 function money(n){ return '$'+Math.round(n).toLocaleString('en-US'); }
 function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function evaluate(i){
-  var price=num(i.price),noi=num(i.noi),units=num(i.units),occ=num(i.occ),debt=num(i.debt),down=num(i.down),fee=num(i.fee),pmtIn=num(i.pmt);
+  var price=num(i.price),noi=num(i.noi),units=num(i.units),occ=num(i.occ),debt=num(i.debt),down=num(i.down),fee=num(i.fee),pmtIn=num(i.pmt),termIn=num(i.term);
   var out={ready:false,fits:false,checks:[]};
   if([price,noi,units,occ,debt,down,fee].some(isNaN)||price<=0) return out;
   out.ready=true;
@@ -104,11 +116,22 @@ function evaluate(i){
     if(!isNaN(pmtIn)&&pmtIn>0){ pmt=pmtIn; pmtOk=pmtIn<=maxPmt; }
     add(pmtOk?'ok':'bad', pmtOk? 'Monthly payment '+money(pmt)+' is within the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI)' : 'Monthly payment '+money(pmtIn)+' is over the maximum '+money(maxPmt)+' ('+pct+'% of monthly NOI).');
   }
-  out.fits=out.checks.every(function(c){return c.state!=='bad';})&&pct!==null;
+  var T=(isNaN(termIn)||termIn<=0)?15:termIn;
+  if(pct!==null&&pmtOk&&downOk&&feeOk&&price<=20000000&&cap>=5){
+    var uw=bbUnderwrite({price:price,noi:noi,down:down,fee:fee,pmt:pmt},T); out.uw=uw;
+    var whole=Math.floor(T)===T&&T>=1&&T<=15;
+    if(!whole) add('bad','Balloon term '+(isNaN(termIn)?'':T+' years ')+'must be a whole number of years from 1 to 15.');
+    else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years. Pass or lower the monthly payment.');
+    else if(T<uw.minYears) add('bad','A '+T+' year balloon is too short for this deal. The shortest that works is '+uw.minYears+' years.');
+    else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)'+(T<15?'. The LOI is written with an end buyer review contingency.':''));
+    if(whole&&uw.minYears!==null&&T>=uw.minYears&&!uw.pass) add('bad','Initial underwrite check: does not run at these terms. Lower the monthly payment or the down payment.');
+    else if(whole&&uw.pass) add('ok','Initial underwrite check: pass');
+  }
+  out.fits=out.checks.every(function(c){return c.state!=='bad';})&&pct!==null&&!!out.uw&&out.uw.pass;
   if(out.fits){
-    var down$=price*down/100, fee$=price*fee/100, principal=price-down$, carry=pmt*180, balloon=principal-carry;
-    out.v={price:price,sellerCash:sellerCash,fee$:fee$,down$:down$,principal:principal,pmt:pmt,carry:carry,balloon:balloon,total:sellerCash+fee$+carry+balloon};
-    if(balloon<0){ out.fits=false; out.checks.push({state:'bad',text:'The monthly payments over 15 years ('+money(carry)+') would be more than the seller note ('+money(principal)+'). Lower the monthly payment.'}); }
+    var down$=price*down/100, fee$=price*fee/100, principal=price-down$, carry=pmt*12*T, balloon=principal-carry;
+    out.v={price:price,term:T,sellerCash:sellerCash,fee$:fee$,down$:down$,principal:principal,pmt:pmt,carry:carry,balloon:balloon,total:sellerCash+fee$+carry+balloon};
+    if(balloon<0){ out.fits=false; out.checks.push({state:'bad',text:'The monthly payments over '+T+' years ('+money(carry)+') would be more than the seller note ('+money(principal)+'). Lower the monthly payment.'}); }
   }
   return out;
 }
@@ -118,32 +141,33 @@ function loiHtml(v,f){
   var today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
   var addr=esc(f.addr)||'[Property Address]';
   var feeLine=v.fee$>0?'<p class="ind">Acquisition Specialist Fee (paid at closing, included in the price): '+money(v.fee$)+'</p>':'';
-  var ent=esc(f.ent)||'[Your Entity]', nm=esc(f.nm), ph=esc(f.ph), em=esc(f.em);
+  var T=v.term, ent=esc(f.ent)||'[Your Entity]', nm=esc(f.nm), ph=esc(f.ph), em=esc(f.em);
   return '<div class="t">Non Binding LOI</div>'+
   '<p>'+addr+'</p><p>Date: '+today+'</p><p>Offer Price: '+money(v.price)+'</p>'+
   '<h3>What Seller Receives</h3>'+
   '<p class="ind">Seller Cash at Closing: '+money(v.sellerCash)+'</p>'+feeLine+
-  '<p class="ind">Monthly Carry Payments (over 15yr): '+money(v.carry)+'</p>'+
-  '<p class="ind">Balloon Payoff (Year 15): '+money(v.balloon)+'</p>'+
+  '<p class="ind">Monthly Carry Payments (over '+T+'yr): '+money(v.carry)+'</p>'+
+  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+'</p>'+
   '<p class="ind">Total Seller Economics: '+money(v.total)+'</p>'+
   '<h3>Seller Carry Note</h3>'+
   '<p class="ind">Position: 2nd Position — Secured by deed of trust recorded against the property.</p>'+
   '<p class="ind">Principal Only: '+money(v.principal)+'</p>'+
-  '<p class="ind">Term: 15 year(s) (balloon)</p>'+
-  '<p class="ind">Monthly Payment: '+money(v.pmt)+' /mo for 180 months</p>'+
-  '<p class="ind">Total Carry Payments: '+money(v.pmt)+'/mo × 180mo = '+money(v.carry)+'</p>'+
-  '<p class="ind">Balloon Payoff (Year 15): '+money(v.balloon)+'.</p>'+
-  '<p style="margin-top:10px">Balloon payoff subject to market conditions at time of sale. Buyer reserves the right to pay off the balloon before year 15.</p>'+
+  '<p class="ind">Term: '+T+' year(s) (balloon)</p>'+
+  '<p class="ind">Monthly Payment: '+money(v.pmt)+' /mo for '+(T*12)+' months</p>'+
+  '<p class="ind">Total Carry Payments: '+money(v.pmt)+'/mo × '+(T*12)+'mo = '+money(v.carry)+'</p>'+
+  '<p class="ind">Balloon Payoff (Year '+T+'): '+money(v.balloon)+'.</p>'+
+  '<p style="margin-top:10px">Balloon payoff subject to market conditions at time of sale. Buyer reserves the right to pay off the balloon before year '+T+'.</p>'+
   '<h3>Timeline</h3>'+
   '<p class="ind">Due Diligence: 30 days from Purchase and Sales Agreement</p>'+
   '<p class="ind">Closing: Within 60 days of Purchase and Sales Agreement</p>'+
-  '<p class="ind">Purchase subject to satisfactory appraisal at or above total purchase price</p>'+
+  '<p class="ind">Purchase subject to satisfactory appraisal at or above total purchase price</p>'+(T<15?'<p class="ind">Balloon term shorter than 15 years is subject to end buyer review.</p>':'')+
   '<h3>Acquisition Specialist</h3>'+
   '<p>'+ent+'</p>'+(nm?'<p>'+nm+'</p>':'')+(ph?'<p>'+ph+'</p>':'')+(em?'<p>'+em+'</p>':'')+
   '<h3>Seller Signature</h3><p style="margin-top:26px">________________________________________<br>Seller Name (Print)</p><p style="margin-top:22px">________________________________________<br>Date</p>';
 }
 if(typeof document!=='undefined'){
-  var ids=['addr','price','noi','units','occ','debt','down','fee','pmt','ent','nm','ph','em'];
+  var ids=['addr','price','noi','units','occ','debt','down','fee','pmt','term','ent','nm','ph','em'];
+  (function(){ var q=new URLSearchParams(location.search); ids.forEach(function(id){ if(q.has(id)){ var el=document.getElementById(id), v=q.get(id).slice(0,200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
   var last=null;
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
   function render(){
@@ -153,7 +177,7 @@ if(typeof document!=='undefined'){
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; L.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),m:r.v.pmt,t:r.v.term,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
     else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
   ids.forEach(function(id){ document.getElementById(id).addEventListener('input',function(e){ fmt(e); render(); }); });

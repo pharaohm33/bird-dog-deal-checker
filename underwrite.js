@@ -1,0 +1,22 @@
+// Underwrite core: first loan auto-sized at the lowest LTV that covers day-1 cash, then DSCR, day-1 cash flow and a balloon-date sale exit check.
+var BB_A = { rate:8, amort:30, dscr:1.25, appr:3, saleCost:6, minProfit:5, points:2, tf:2.5, other:3, myFee:3, maxLtv:45, stdTerm:15 };
+function bbPmtPI(L,rate,yrs){ var r=rate/1200,n=yrs*12; return r===0?L/n:L*r/(1-Math.pow(1+r,-n)); }
+function bbBalPI(L,rate,yrs,mo){ var r=rate/1200,n=yrs*12; return r===0?Math.max(0,L-L/n*mo):L*(Math.pow(1+r,n)-Math.pow(1+r,mo))/(Math.pow(1+r,n)-1); }
+function bbMinCF(P){ var pts=[[1e6,0],[5e6,2000],[10e6,5000],[15e6,5000],[30e6,10000],[60e6,20000],[90e6,30000]]; if(P<=pts[0][0]) return 0; for(var k=1;k<pts.length;k++){ if(P<=pts[k][0]){ var a=pts[k-1],b=pts[k]; return a[1]+(b[1]-a[1])*(P-a[0])/(b[0]-a[0]); } } return pts[pts.length-1][1]*P/pts[pts.length-1][0]; }
+function bbExit(d,L,T,A){ var P=d.price, principal=P*(1-d.down/100), V=P*Math.pow(1+A.appr/100,T), net=V*(1-A.saleCost/100), Lb=bbBalPI(L,A.rate,A.amort,T*12), sb=Math.max(0,principal-d.pmt*12*T), profit=net-Lb-sb; return {yr:T,profit:profit,pct:profit/P*100,ok:profit/P*100>=A.minProfit,sellerBal:sb,loanBal:Lb}; }
+// d: {price,noi,down,fee,pmt}; T: balloon term in years (default 15). Returns pass, ltv, minYears (shortest whole-year balloon that still nets the profit floor), exits, notes.
+function bbUnderwrite(d,T,A){
+  A=A||BB_A; T=T||A.stdTerm; var P=d.price, s=d.down-d.fee;
+  var out={pass:false,notes:[],exits:[],minYears:null};
+  var need=s+d.fee+A.myFee+A.tf+A.other;
+  var ltv=Math.ceil(need/(1-A.points/100)*2)/2; out.ltv=ltv;
+  if(ltv>A.maxLtv){ out.notes.push('The first loan would need '+ltv+'% LTV to cover day-1 cash, over the '+A.maxLtv+'% max.'); return out; }
+  var L=P*ltv/100, pmt1=bbPmtPI(L,A.rate,A.amort); out.loan=L; out.pmt1=pmt1;
+  out.dscr=(d.noi/12)/pmt1; out.dscrOk=out.dscr>=A.dscr; if(!out.dscrOk) out.notes.push('First loan debt coverage '+out.dscr.toFixed(2)+'x is under '+A.dscr+'x.');
+  out.cf=d.noi/12-pmt1-d.pmt; out.cfMin=bbMinCF(P); out.cfOk=out.cf>=out.cfMin; if(!out.cfOk) out.notes.push('Day-1 cash flow '+Math.floor(out.cf)+'/mo is under the end buyer minimum '+Math.floor(out.cfMin)+'/mo.');
+  out.principal=P*(1-d.down/100);
+  for(var t=1;t<=A.stdTerm;t++){ if(bbExit(d,L,t,A).ok){ out.minYears=t; break; } }
+  var x=bbExit(d,L,T,A); out.exits.push(x); if(!x.ok) out.notes.push('A sale at year '+T+' nets '+x.pct.toFixed(1)+'% of price (needs '+A.minProfit+'%+).');
+  out.exitOk=x.ok; out.pass=out.dscrOk&&out.cfOk&&out.exitOk;
+  return out;
+}
