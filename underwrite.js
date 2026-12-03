@@ -1,4 +1,4 @@
-// Underwrite core. Principal-only: first loan auto-sized at the lowest LTV that covers day-1 cash, then DSCR, day-1 cash flow and a balloon-date sale exit check. Interest-only: leverage is REDUCED to the highest LTV where DSCR, day-1 cash flow and the sale exit all work (most cash left in the deal), then the loan cash must cover seller cash, fees, your 3% and reserves.
+// Underwrite core. Principal-only: first loan auto-sized at the lowest LTV that covers day-1 cash incl. reserves, then DSCR, day-1 cash flow and a balloon-date sale exit check. Interest-only: leverage is REDUCED to the highest LTV where DSCR, day-1 cash flow and the sale exit all work (most cash left in the deal), then the loan cash must cover seller cash, fees, your 3% and reserves.
 var BB_A = { rate:8, amort:30, dscr:1.25, appr:3, saleCost:6, minProfit:5, points:2, tf:2.5, other:3, myFee:3, maxLtv:45, stdTerm:15, reserveMonths:6 };
 function bbPmtPI(L,rate,yrs){ var r=rate/1200,n=yrs*12; return r===0?L/n:L*r/(1-Math.pow(1+r,-n)); }
 function bbBalPI(L,rate,yrs,mo){ var r=rate/1200,n=yrs*12; return r===0?Math.max(0,L-L/n*mo):L*(Math.pow(1+r,n)-Math.pow(1+r,mo))/(Math.pow(1+r,n)-1); }
@@ -12,10 +12,13 @@ function bbUnderwrite(d,T,A){
   if(d.mode==='io'){ d=Object.assign({},d,{pmt:P*(1-d.down/100)*(d.rate||0)/1200}); }
   var out={pass:false,notes:[],exits:[],minYears:null};
   if(d.mode==='io') return bbUnderwriteIO(d,T,A,out);
-  var need=s+d.fee+A.myFee+A.tf+A.other;
-  var ltv=Math.ceil(need/(1-A.points/100)*2)/2; out.ltv=ltv;
-  if(ltv>A.maxLtv){ out.notes.push('The first loan would need '+ltv+'% LTV to cover day-1 cash, over the '+A.maxLtv+'% max.'); return out; }
-  var L=P*ltv/100, pmt1=bbPmtPI(L,A.rate,A.amort); out.loan=L; out.pmt1=pmt1;
+  // Lowest first-loan LTV whose cash covers seller cash, fees, your 3% and the reserves (reserveMonths of first-loan payment + seller payment).
+  var ltv=null, L, pmt1, k;
+  for(k=1;k<=Math.round(A.maxLtv*2);k++){ L=P*(k/2)/100; pmt1=bbPmtPI(L,A.rate,A.amort); if(L*(1-A.points/100)>=P*(s+d.fee+A.myFee+A.tf+A.other)/100+A.reserveMonths*(pmt1+d.pmt)){ ltv=k/2; break; } }
+  out.ltv=ltv;
+  if(ltv===null){ out.notes.push('Even at the '+A.maxLtv+'% max LTV the first loan cash does not cover the seller, the fees, your 3% and '+A.reserveMonths+' months of reserves.'); return out; }
+  L=P*ltv/100; pmt1=bbPmtPI(L,A.rate,A.amort); out.loan=L; out.pmt1=pmt1;
+  out.cashAvail=L*(1-A.points/100); out.reserves=A.reserveMonths*(pmt1+d.pmt); out.cashNeed=P*(s+d.fee+A.myFee+A.tf+A.other)/100+out.reserves; out.surplus=out.cashAvail-out.cashNeed;
   out.dscr=(d.noi/12)/pmt1; out.dscrOk=out.dscr>=A.dscr; if(!out.dscrOk) out.notes.push('First loan debt coverage '+out.dscr.toFixed(2)+'x is under '+A.dscr+'x.');
   out.cf=d.noi/12-pmt1-d.pmt; out.cfMin=bbMinCF(P); out.cfOk=out.cf>=out.cfMin; if(!out.cfOk) out.notes.push('Day-1 cash flow '+Math.floor(out.cf)+'/mo is under the end buyer minimum '+Math.floor(out.cfMin)+'/mo.');
   out.principal=P*(1-d.down/100);

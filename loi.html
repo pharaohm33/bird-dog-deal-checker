@@ -137,7 +137,7 @@ function evaluate(i){
     var dd={price:price,noi:noi,down:down,fee:fee,pmt:pmt,mode:mode,rate:rate,bandMax:maxPmt}; var uw=bbUnderwrite(dd,T); out.uw=uw;
     var whole=Math.floor(T)===T&&T>=1&&T<=15;
     if(!whole) add('bad','Balloon term '+(isNaN(termIn)?'':T+' years ')+'must be a whole number of years from 1 to 15.');
-    else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years with these terms. Lower the interest rate or the monthly payment, or pass.');
+    else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years with these terms. '+(uw.notes[0]?uw.notes[0]+' ':'')+'Lower the interest rate or the monthly payment, or pass.');
     else if(T<uw.minYears) add('bad','A '+T+' year balloon is too short for this deal. The shortest that works is '+uw.minYears+' years.');
     else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)');
     if(whole){ var mr=bbMaxRate(Object.assign({},dd,{rate:0,pmt:mode==='io'?0:pmt}),T); add('ok', mode==='io'? 'Highest interest-only rate that fits this deal: '+(mr===null?'none':mr+'%')+' (4% cap)' : 'Highest interest you can defer to the balloon on this deal: '+(mr===null?'0':mr)+'%'); }
