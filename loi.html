@@ -59,6 +59,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="noi">NOI ($ per year) <span class="hint">listing NOI is fine to start; not pro forma</span></label><input id="noi" inputmode="numeric" placeholder="500,000"></div>
 <div><label for="nsrc">Where the NOI came from</label><select id="nsrc" style="width:100%;padding:9px 10px;border:1px solid #c8d1d9;border-radius:7px;font-size:15px;background:#fff"><option value="listing">Listing</option><option value="om">OM</option><option value="t12">T-12 / financials</option></select></div>
 <div class="full"><label style="font-weight:500"><input id="nver" type="checkbox" style="width:auto;margin-right:8px"> I checked this NOI against the OM and any available financials (no inconsistencies, not pro forma). If they disagree I used the lower number.</label></div>
+<div class="full"><label for="link">Listing link <span class="hint">optional, paste it if there is one (Crexi, LoopNet, etc.)</span></label><input id="link" type="url" inputmode="url" placeholder="https://www.crexi.com/properties/..."></div>
 <div><label for="units">Number of units</label><input id="units" inputmode="numeric" placeholder="50"></div>
 <div><label for="occ">Occupancy (%)</label><input id="occ" inputmode="decimal" placeholder="90"></div>
 <div><label for="debt">Existing debt on the property ($)</label><input id="debt" inputmode="numeric" placeholder="enter 0 if none"></div>
@@ -86,7 +87,8 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div id="verdict" class="verdict wait">Fill in the numbers above.</div>
 <div class="card" id="checks" style="display:none"><h2>Checks</h2><div id="list"></div></div>
 
-<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button><a id="bsend" class="alt" style="display:none;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;background:#fff;color:#0b4f6c;border:1px solid #0b4f6c" href="#">Got a Signed LOI? Send here</a></div>
+<div class="btns"><button id="bcopy" disabled>Copy LOI text</button><button id="bprint" class="alt" disabled>Print / Save as PDF</button><button id="bshare" class="alt" disabled>Copy offer link</button><a id="bsend" class="alt" style="display:none;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;background:#fff;color:#0b4f6c;border:1px solid #0b4f6c" href="#">Got a Signed LOI? Send here</a></div>
+<div class="card"><h2>Before you send the signed LOI</h2><p style="margin:0;font-size:14px">Enter <b>every number exactly as it is on the signed LOI</b> (price, down payment, monthly payment, balloon, interest, the NOI and where it came from, and the listing link if there is one). The &ldquo;Got a Signed LOI? Send here&rdquo; email then includes a deal code and an <b>offer link</b> that reopens this page with your numbers, so we can see how the offer was built and that it matches the signed LOI. &ldquo;Copy offer link&rdquo; gives you the same link to share.</p></div>
 <p class="foot">All terms are subject to end buyer approval and may have slight variation. Get the seller to sign it, then send us the signed LOI. Do not contact us before that. For brokers and partners only.</p>
 </div>
 
@@ -149,7 +151,25 @@ function evaluate(i){
   return out;
 }
 function dealCode(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDEAL-CODE: '+code+'\n\n(Please attach the signed LOI. Do not edit the deal code.)'; return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
+var SITE='https://partners.sendmyseller.com/';
+var SRC={listing:'Listing',om:'OM',t12:'T-12 / financials'};
+function setupLink(f,v){ var q=new URLSearchParams(); ['addr','price','noi','nsrc','link','units','occ','debt','down','fee','mode','rate','term','ent','nm','ph','em'].forEach(function(k){ var x=f[k]; if(x!==undefined&&x!==null&&String(x).trim()!=='') q.set(k,String(x).replace(/[$,]/g,k==='addr'||k==='link'||k==='nsrc'||k==='ent'||k==='nm'||k==='ph'||k==='em'?'$&':'')); }); q.set('pmt',Math.round(v.pmt)); if(f.nver===true) q.set('nver','1'); return SITE+'loi.html?'+q.toString(); }
+function sendHref(subject,f,v,o){
+  var link=setupLink(f,v), code=dealCode(o);
+  var lines=['Signed LOI attached for '+(f.addr||'a new deal')+'.','',
+   'DEAL SUMMARY',
+   'Price: '+money(num(f.price))+'  |  Units: '+num(f.units)+'  |  Occupancy: '+num(f.occ)+'%',
+   'NOI: '+money(num(f.noi))+'  |  Source: '+(SRC[f.nsrc]||f.nsrc)+'  |  Checked against OM/financials: '+(f.nver===true?'Yes':'No'),
+   'Listing link: '+(f.link&&String(f.link).trim()?String(f.link).trim():'none'),
+   'Existing debt: '+money(num(f.debt)),
+   'Total down: '+num(f.down)+'% (fee '+num(f.fee)+'% = '+money(v.fee$)+'), seller cash '+money(v.sellerCash),
+   'Seller note: '+(v.mode==='io'?'interest only':'principal only')+', '+money(v.pmt)+'/mo, '+v.rate+'% interest, balloon '+v.term+' yrs',
+   'From: '+[f.nm,f.ent,f.ph,f.em].filter(Boolean).join(', '),'',
+   'OFFER SETUP LINK (opens the LOI Generator exactly as this offer was built):',link,'',
+   'DEAL-CODE: '+code,'',
+   'I entered the numbers exactly as they appear on the signed LOI.','(Please attach the signed LOI. Do not edit the link or the deal code.)'];
+  return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'));
+}
 function loiHtml(v,f){
   var today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
   var addr=esc(f.addr)||'[Property Address]';
@@ -179,18 +199,18 @@ function loiHtml(v,f){
   '<h3>Seller Signature</h3><p style="margin-top:26px">________________________________________<br>Seller Name (Print)</p><p style="margin-top:22px">________________________________________<br>Date</p>';
 }
 if(typeof document!=='undefined'){
-  var ids=['addr','price','noi','nsrc','nver','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
-  (function(){ var q=new URLSearchParams(location.search); ids.forEach(function(id){ if(q.has(id)&&document.getElementById(id).type!=='checkbox'){ var el=document.getElementById(id), v=q.get(id).slice(0,200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
+  var ids=['addr','price','noi','nsrc','nver','link','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
+  (function(){ var q=new URLSearchParams(location.search); if(q.get('nver')==='1') document.getElementById('nver').checked=true; ids.forEach(function(id){ if(q.has(id)&&document.getElementById(id).type!=='checkbox'){ var el=document.getElementById(id), v=q.get(id).slice(0,id==='link'?600:200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
   var last=null;
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
   function render(){
     var f={}; ids.forEach(function(id){ var el=document.getElementById(id); f[id]=el.type==='checkbox'?el.checked:el.value; });
     var r=evaluate(f), v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list'), L=document.getElementById('loi');
-    last=null; document.getElementById('bsend').style.display='none'; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
+    last=null; document.getElementById('bsend').style.display='none'; document.getElementById('bshare').disabled=true; document.getElementById('bcopy').disabled=true; document.getElementById('bprint').disabled=true;
     if(!r.ready){ v.className='verdict wait'; v.innerHTML='Fill in the numbers above.'; box.style.display='none'; L.style.display='none'; return; }
     box.style.display='block';
     list.innerHTML=r.checks.map(function(c){ var ic=c.state==='ok'?'✓':c.state==='bad'?'✗':'!'; return '<div class="row '+c.state+'"><div class="ic">'+ic+'</div><div>'+c.text+'</div></div>'; }).join('');
-    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),'Signed LOI attached for '+(f.addr||'a new deal')+'.',{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),ns:f.nsrc,nv:f.nver===true?1:0,m:r.v.pmt,t:r.v.term,r:r.v.rate,mo:r.v.mode,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
+    if(r.fits){ v.className='verdict fit'; v.innerHTML='This deal fits. Your LOI is ready below.<div style="font-size:13px;font-weight:500;margin-top:4px;">Initial underwrite check: <b>Pass</b></div>'; var sb=document.getElementById('bsend'); sb.style.display=''; sb.href=sendHref('Signed LOI - '+(f.addr||'new deal'),f,r.v,{v:1,a:f.addr||'',p:num(f.price),n:num(f.noi),u:num(f.units),o:num(f.occ),d:num(f.debt),dn:num(f.down),f:num(f.fee),ns:f.nsrc,nv:f.nver===true?1:0,k:f.link||'',m:r.v.pmt,t:r.v.term,r:r.v.rate,mo:r.v.mode,e:f.ent||'',nm:f.nm||'',ph:f.ph||'',em:f.em||''}); var sh=document.getElementById('bshare'); sh.disabled=false; sh.onclick=function(){ var u=setupLink(f,r.v); (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ sh.textContent='Link copied'; setTimeout(function(){sh.textContent='Copy offer link';},1800); },function(){ window.prompt('Copy this link',u); }); }; L.style.display='block'; L.innerHTML=loiHtml(r.v,f); last=L; document.getElementById('bcopy').disabled=false; document.getElementById('bprint').disabled=false; }
     else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmt(e); render(); }); el.addEventListener('change',render); });
