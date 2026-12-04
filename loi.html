@@ -71,7 +71,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
 <div><label for="mode">Payment type <span class="hint">to the seller</span></label><select id="mode" style="width:100%;padding:9px 10px;border:1px solid #c8d1d9;border-radius:7px;font-size:15px;background:#fff"><option value="po">Principal only (flat monthly principal)</option><option value="io">Interest only (principal due at the balloon)</option></select></div>
 <div><label for="rate">Interest rate on the note (%) <span class="hint">0 = none. Principal only: deferred to the balloon. Interest only: 4% at most.</span></label><input id="rate" inputmode="decimal" value="0"><button type="button" id="maxio" style="display:none;margin-top:6px;padding:6px 10px;border-radius:7px;border:1px solid #0b4f6c;background:#fff;color:#0b4f6c;font-weight:600;font-size:13px;cursor:pointer"></button></div>
-<div><label for="term">Balloon term (years) <span class="hint">start 3 years above the shortest that works (15 max)</span></label><input id="term" inputmode="numeric" value="15"></div>
+<div><label for="term">Balloon term (years) <span class="hint">filled in for you: 3 years above the shortest that works (15 max). You can change it</span></label><input id="term" inputmode="numeric" value="15"></div>
 <div><label for="pmt">Monthly principal payment ($) <span class="hint">blank = the maximum. Ignored for interest only.</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
 <p class="foot">Do not start at 30%. It is the last resort.</p></div>
@@ -204,11 +204,12 @@ function loiHtml(v,f){
 if(typeof document!=='undefined'){
   var ids=['addr','price','noi','nsrc','nver','link','units','occ','debt','down','fee','pmt','term','rate','mode','ent','nm','ph','em'];
   (function(){ var q=new URLSearchParams(location.search); if(q.get('nver')==='1') document.getElementById('nver').checked=true; ids.forEach(function(id){ if(q.has(id)&&document.getElementById(id).type!=='checkbox'){ var el=document.getElementById(id), v=q.get(id).slice(0,id==='link'?600:200); if(['price','noi','units','debt','pmt'].indexOf(id)>=0){ var d=v.replace(/[^\d]/g,''); v=d?Number(d).toLocaleString('en-US'):''; } el.value=v; } }); })();
-  var last=null, autoMax=false;
+  var last=null, autoMax=false, termAuto=!(new URLSearchParams(location.search)).has('term');
   function fmt(e){ var el=e.target; if(['price','noi','units','debt','pmt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }
   function updCap(p,n){ var P=num(p),N=num(n),el=document.getElementById('caprate'); if(!el) return; if(isNaN(P)||isNaN(N)||P<=0){ el.style.borderLeftColor='#8a95a1'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b>enter the price and NOI</b>'; return; } var c=N/P*100, bad=c<5, hi=c>9; el.style.borderLeftColor=bad?'#b42318':hi?'#b7791f':'#12805c'; el.innerHTML='Cap rate (in-place NOI &divide; price): <b style="font-size:18px">'+c.toFixed(2)+'%</b> &nbsp;'+(bad?'Under 5%. This does not fit.':hi?'Unusually high. Check the NOI against the OM and financials: it may be inflated or pro forma, or the price may be wrong.':'5% or higher, OK.'); }
   function render(){
     updCap(document.getElementById('price').value,document.getElementById('noi').value);
+    if(termAuto){ var f0={}; ids.forEach(function(id){ var el=document.getElementById(id); f0[id]=el.type==='checkbox'?el.checked:el.value; }); f0.term='15'; var r0=evaluate(f0); if(r0.uw&&r0.uw.minYears!=null){ var rec=Math.min(15,r0.uw.minYears+3), te=document.getElementById('term'); if(te.value!==String(rec)) te.value=rec; } }
     var f={}; ids.forEach(function(id){ var el=document.getElementById(id); f[id]=el.type==='checkbox'?el.checked:el.value; });
     var r=evaluate(f); var mb=document.getElementById('maxio'); if(f.mode==='io'&&r.maxRate){ if(autoMax){ autoMax=false; document.getElementById('rate').value=r.maxRate; return render(); } mb.style.display=''; mb.textContent='Use the maximum interest only rate for this deal: '+r.maxRate+'%'; mb.onclick=function(){ document.getElementById('rate').value=r.maxRate; render(); }; } else { mb.style.display='none'; }
     var v=document.getElementById('verdict'), box=document.getElementById('checks'), list=document.getElementById('list'), L=document.getElementById('loi');
@@ -220,6 +221,7 @@ if(typeof document!=='undefined'){
     else { document.getElementById('bsend').style.display='none'; v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. No LOI is generated.'; L.style.display='none'; }
   }
   document.getElementById('rate').addEventListener('input',function(){ autoMax=false; });
+  document.getElementById('term').addEventListener('input',function(){ termAuto=this.value.trim()===''; });
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmt(e); render(); }); el.addEventListener('change',render); });
   document.getElementById('bcopy').onclick=function(){ if(!last) return; var t=last.innerText; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ var b=document.getElementById('bcopy'); b.textContent='Copied'; setTimeout(function(){b.textContent='Copy LOI text';},1800); },function(){ var s=window.getSelection(),rg=document.createRange(); rg.selectNodeContents(last); s.removeAllRanges(); s.addRange(rg); }); };
   document.getElementById('bprint').onclick=function(){ window.print(); };
