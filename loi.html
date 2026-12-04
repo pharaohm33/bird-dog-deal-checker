@@ -47,7 +47,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
 <li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
 <li><b>Interest is optional</b> if the seller wants it: <b>deferred to the balloon</b> with principal-only payments (this page shows the highest rate that works on your deal), or <b>interest only up to 4%</b> where the underwrite check supports it. Pick interest only and the generator fills in the highest rate that works.</li>
-<li><b>Balloon: 15 years to start.</b> You can offer a shorter balloon, down to the shortest term this generator shows works on your deal.</li>
+<li><b>Balloon: start 3 years beyond the shortest term this generator shows works on your deal</b> (never more than 15). In negotiation, come down to that shortest term as the last step.</li>
 <li>Non-binding LOI, appraisal contingency at the price, 60-day close.</li>
 </ul></div>
 
@@ -71,7 +71,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
 <div><label for="mode">Payment type <span class="hint">to the seller</span></label><select id="mode" style="width:100%;padding:9px 10px;border:1px solid #c8d1d9;border-radius:7px;font-size:15px;background:#fff"><option value="po">Principal only (flat monthly principal)</option><option value="io">Interest only (principal due at the balloon)</option></select></div>
 <div><label for="rate">Interest rate on the note (%) <span class="hint">0 = none. Principal only: deferred to the balloon. Interest only: 4% at most.</span></label><input id="rate" inputmode="decimal" value="0"><button type="button" id="maxio" style="display:none;margin-top:6px;padding:6px 10px;border-radius:7px;border:1px solid #0b4f6c;background:#fff;color:#0b4f6c;font-weight:600;font-size:13px;cursor:pointer"></button></div>
-<div><label for="term">Balloon term (years) <span class="hint">starts at 15, you can go shorter</span></label><input id="term" inputmode="numeric" value="15"></div>
+<div><label for="term">Balloon term (years) <span class="hint">start 3 years above the shortest that works (15 max)</span></label><input id="term" inputmode="numeric" value="15"></div>
 <div><label for="pmt">Monthly principal payment ($) <span class="hint">blank = the maximum. Ignored for interest only.</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
 <p class="foot">Do not start at 30%. It is the last resort.</p></div>
@@ -139,7 +139,7 @@ function evaluate(i){
     if(!whole) add('bad','Balloon term '+(isNaN(termIn)?'':T+' years ')+'must be a whole number of years from 1 to 15.');
     else if(uw.minYears===null) add('bad','This deal does not work at any balloon up to 15 years with these terms. '+(uw.notes[0]?uw.notes[0]+' ':'')+'Lower the interest rate or the monthly payment, or pass.');
     else if(T<uw.minYears) add('bad','A '+T+' year balloon is too short for this deal. The shortest that works is '+uw.minYears+' years.');
-    else add('ok','Balloon '+T+' years (15 standard; this deal works as short as '+uw.minYears+' years)');
+    else add('ok','Balloon '+T+' years (shortest that works: '+uw.minYears+' years; recommended start: '+Math.min(15,uw.minYears+3)+' years)');
     if(whole){ var mr=bbMaxRate(Object.assign({},dd,{rate:0,pmt:mode==='io'?0:pmt}),T); add('ok', mode==='io'? 'Highest interest-only rate that fits this deal: '+(mr===null?'none':mr+'%')+' (4% cap)' : 'Highest interest you can defer to the balloon on this deal: '+(mr===null?'0':mr)+'%'); }
     if(whole&&uw.minYears!==null&&T>=uw.minYears&&!uw.pass) add('bad','Initial underwrite check: does not run at these terms. '+(mode==='io'?'Lower the interest rate or the down payment.':'Lower the monthly payment or the down payment.'));
     else if(whole&&uw.pass) add('ok','Initial underwrite check: pass');
