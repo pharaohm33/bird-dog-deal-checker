@@ -48,7 +48,7 @@ th{background:#0b4f6c;color:#fff;font-size:12px}
 <div><label for="down">Total down payment (% of price) <span class="hint">your fee included</span></label><input id="down" inputmode="decimal" placeholder="20"></div>
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
 </div>
-<p class="foot">Do not start at 30%. It is the last resort.</p></div>
+<p class="foot">Do not start at 30%. It is the last resort. Over 30% needs a manual review: do your best to get the seller to accept 30% or less first.</p></div>
 
 <div id="verdict" class="verdict wait">Fill in the numbers above.</div>
 <div class="card" id="checks" style="display:none"><h2>Checks</h2><div id="list"></div></div>
@@ -63,7 +63,7 @@ th{background:#0b4f6c;color:#fff;font-size:12px}
 
 <p class="foot">For brokers and partners only. Please do not forward to sellers.</p>
 
-<div class="card"><h2>Next steps</h2><div class="nextlinks"><a href="buy-box.html">Read the Buy Box</a><a class="alt autoloi" href="loi.html">Autofill the LOI Generator</a><a class="alt" href="guide.html">Step-by-Step Guide</a><a class="alt" id="sendlink" href="loi.html#send">Got a Signed LOI? Send here</a></div><p class="foot">Need help? Read the guide first, then use the Need Help? tab. If a deal does not fit the checks, pass, unless the seller will carry a 2nd lien and the only issue is a larger down payment or shorter balloon (ask us for a manual review).</p></div><div class="card" id="manual"><h2>Need a manual review?</h2><p style="margin:0;font-size:14px">If the seller is okay carrying a 2nd lien and willing to seller finance, and the only open question is a larger down payment or a shorter balloon, reach out to us for a manual review. Please review the <a href="guide.html">Step-by-Step Guide</a> first.</p><p style="margin:8px 0 0;font-size:14px"><a href="sms:+15206336437">Text 520 633 6437</a> &nbsp;|&nbsp; <a href="mailto:suedebuffalofficial@gmail.com?subject=Manual%20review%20request">Email us</a> &nbsp;|&nbsp; <a href="help.html">Need Help?</a></p></div></div></div>
+<div class="card"><h2>Next steps</h2><div class="nextlinks"><a href="buy-box.html">Read the Buy Box</a><a class="alt autoloi" href="loi.html">Autofill the LOI Generator</a><a class="alt" href="guide.html">Step-by-Step Guide</a><a class="alt" id="sendlink" href="loi.html#send">Got a Signed LOI? Send here</a></div><p class="foot">Need help? Read the guide first, then use the Need Help? tab. If a deal does not fit the checks, pass, unless the seller will carry a 2nd lien and the only issue is a larger down payment or shorter balloon (ask us for a manual review).</p></div><div class="card" id="manual"><h2>Need a manual review?</h2><p style="margin:0;font-size:14px">If the seller is okay carrying a 2nd lien and willing to seller finance, and the only open question is a larger down payment (including over 30%) or a shorter balloon, reach out to us for a manual review. Please review the <a href="guide.html">Step-by-Step Guide</a> first.</p><p style="margin:8px 0 0;font-size:14px"><a href="sms:+15206336437">Text 520 633 6437</a> &nbsp;|&nbsp; <a href="mailto:suedebuffalofficial@gmail.com?subject=Manual%20review%20request">Email us</a> &nbsp;|&nbsp; <a href="help.html">Need Help?</a></p></div></div></div>
 <script src="underwrite.js"></script>
 <script>
 function num(v){ if(v===undefined||v===null) return NaN; var s=String(v).replace(/[$,%\s]/g,''); return s===''?NaN:Number(s); }
@@ -86,7 +86,7 @@ function evaluate(i){
   var feeOk=fee>=0&&fee<=3;
   add(feeOk?'ok':'bad', feeOk? 'Your fee is '+fee+'% of the price = '+money(price*fee/100)+' (3% at most, which would be '+money(price*0.03)+')' : 'Your fee is '+fee+'%. It can be 3% at most.');
   var downOk=down>=10&&down<=30;
-  add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : 'Total down payment '+down+'% is outside 10% to 30%.');
+  add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less, then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
   if(down===30) add('warn','30% is the last resort. Do not start your offer there.');
   var sellerCashPct=down-fee, sellerCash=price*sellerCashPct/100;
   var coverOk=downOk&&feeOk&&sellerCash>=debt;
@@ -116,7 +116,7 @@ if(typeof document!=='undefined'){
     var uw=r.fits?bbUnderwrite({price:num(i.price),noi:num(i.noi),down:num(i.down),fee:num(i.fee),pmt:r.pay},15):null;
     if(r.fits&&uw.pass){ v.className='verdict fit'; v.innerHTML='This deal fits. Most you can offer the seller each month:<div class="pay">'+money(r.pay)+' a month</div><div class="small">'+r.pct+'% of monthly NOI. If you are not sure, use '+money(r.safe)+' a month (3%). Put it in the LOI, get it signed, then send us the signed LOI.</div><div class="small">Your fee: <b>'+money(r.feeAmt)+'</b> ('+num(document.getElementById('fee').value)+'% of the price). 3% of the price is '+money(r.feeMax)+', the most you can earn.</div><div class="small">Initial underwrite check: <b>Pass</b>. Balloon: start at <b>'+Math.min(15,uw.minYears+3)+' years</b> (3 years beyond the shortest). This deal works as short as <b>'+uw.minYears+' years</b>; come down to that only in negotiation.</div><div class="small" style="margin-top:8px"><a class="autoloi" href="'+alink+'" style="display:inline-block;background:#0b4f6c;color:#fff;text-decoration:none;padding:9px 14px;border-radius:8px;font-weight:600;font-size:14px">Autofill the LOI Generator with this deal</a></div>'; var sl=document.getElementById('sendlink'); if(sl) sl.href=alink+'#send'; }
     else if(r.fits){ v.className='verdict nofit'; v.innerHTML='This deal fits the buy box but does not run the initial underwrite check at these terms. Lower the total down payment or the monthly payment, or pass.'; }
-    else { v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass, and do not send it to us.'; }
+    else { v.className='verdict nofit'; v.innerHTML='This deal does not fit yet. Fix the red lines or pass. The only exceptions to ask us about are a down payment over 30%, or a seller who will carry a 2nd lien where only the down payment or balloon is open (manual review, see below).'; }
   }
   ids.forEach(function(id){ var el=document.getElementById(id); el.addEventListener('input',function(e){ fmtInput(e); render(); }); });
   render();

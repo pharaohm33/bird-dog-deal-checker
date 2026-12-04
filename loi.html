@@ -44,7 +44,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55">
 <li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (verified NOI &divide; price).</li>
 <li>Existing debt <b>under 20%</b> of the price, and the seller's cash (without any fee) covers it.</li>
-<li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%.</li>
+<li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less.</li>
 <li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
 <li><b>Interest is optional</b> if the seller wants it: <b>deferred to the balloon</b> with principal-only payments (this page shows the highest rate that works on your deal), or <b>interest only up to 4%</b> where the underwrite check supports it. Pick interest only and the generator fills in the highest rate that works.</li>
 <li><b>Balloon: start 3 years beyond the shortest term this generator shows works on your deal</b> (never more than 15). In negotiation, come down to that shortest term as the last step.</li>
@@ -74,7 +74,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="term">Balloon term (years) <span class="hint">filled in for you: 3 years above the shortest that works (15 max). You can change it</span></label><input id="term" inputmode="numeric" value="15"></div>
 <div><label for="pmt">Monthly principal payment ($) <span class="hint">blank = the maximum. Ignored for interest only.</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
-<p class="foot">Do not start at 30%. It is the last resort.</p></div>
+<p class="foot">Do not start at 30%. It is the last resort. Over 30% needs a manual review: do your best to get the seller to accept 30% or less first.</p></div>
 
 <div class="card"><h2>3. Your information (goes on the LOI)</h2>
 <div class="grid">
@@ -91,7 +91,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div class="card" id="send"><h2>Before you send the signed LOI</h2><p style="margin:0;font-size:14px">Enter <b>every number exactly as it is on the signed LOI</b> (price, down payment, monthly payment, balloon, interest, the NOI and where it came from, and the listing link if there is one). The &ldquo;Got a Signed LOI? Send here&rdquo; email then includes a deal code and an <b>offer link</b> that reopens this page with your numbers, so we can see how the offer was built and that it matches the signed LOI. &ldquo;Copy offer link&rdquo; gives you the same link to share.</p><p style="margin:10px 0 0;font-size:14px"><b>Send the signed LOI to:</b> <a href="mailto:suedebuffalofficial@gmail.com">suedebuffalofficial@gmail.com</a> &nbsp;|&nbsp; <a href="tel:+15206336437">520 633 6437</a></p><div id="help" style="margin-top:12px;padding:10px 12px;border:1px solid #dfe5ea;border-radius:8px;background:#f6f9fb"><b>I need help</b><div style="font-size:14px;margin-top:2px">Please review the <a href="guide.html">Step-by-Step Guide</a> first, since most questions are answered there. Still stuck sending the signed LOI or filling in the numbers? Text or email us and we will help.</div><div style="margin-top:8px;font-size:14px"><a href="sms:+15206336437">Text 520 633 6437</a> &nbsp;|&nbsp; <a href="mailto:suedebuffalofficial@gmail.com?subject=Need%20help%20sending%20a%20signed%20LOI">Email us</a></div></div></div>
 <p class="foot">Get the seller to sign it, then send us the signed LOI. Stuck? See the Need Help? tab. For brokers and partners only.</p>
 </div>
-<div class="card" id="manual"><h2>Need a manual review?</h2><p style="margin:0;font-size:14px">If the seller is okay carrying a 2nd lien and willing to seller finance, and the only open question is a larger down payment or a shorter balloon, reach out to us for a manual review. Please review the <a href="guide.html">Step-by-Step Guide</a> first.</p><p style="margin:8px 0 0;font-size:14px"><a href="sms:+15206336437">Text 520 633 6437</a> &nbsp;|&nbsp; <a href="mailto:suedebuffalofficial@gmail.com?subject=Manual%20review%20request">Email us</a> &nbsp;|&nbsp; <a href="help.html">Need Help?</a></p></div>
+<div class="card" id="manual"><h2>Need a manual review?</h2><p style="margin:0;font-size:14px">If the seller is okay carrying a 2nd lien and willing to seller finance, and the only open question is a larger down payment (including over 30%) or a shorter balloon, reach out to us for a manual review. Please review the <a href="guide.html">Step-by-Step Guide</a> first.</p><p style="margin:8px 0 0;font-size:14px"><a href="sms:+15206336437">Text 520 633 6437</a> &nbsp;|&nbsp; <a href="mailto:suedebuffalofficial@gmail.com?subject=Manual%20review%20request">Email us</a> &nbsp;|&nbsp; <a href="help.html">Need Help?</a></p></div>
 
 <div id="loi" style="display:none;margin-top:16px"></div>
 </div></div>
@@ -114,7 +114,7 @@ function evaluate(i){
   var cap=noi/price*100; if(cap>9) add('warn','Cap rate '+cap.toFixed(2)+'% is unusually high. Check the NOI against the OM and financials (inflated or pro forma?) and check the price.'); add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% on the in-place NOI (5%+ required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
   var dp=debt/price*100; add(dp<20?'ok':'bad', dp<20? 'Existing debt '+dp.toFixed(1)+'% of the price (under 20% required)' : 'Existing debt '+dp.toFixed(1)+'% of the price. Must be under 20%.');
   var feeOk=fee>=0&&fee<=3; add(feeOk?'ok':'bad', feeOk? 'Your fee '+fee+'% of the price = '+money(price*fee/100)+' (3% at most)' : 'Your fee '+fee+'% is over the 3% maximum.');
-  var downOk=down>=10&&down<=30; add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : 'Total down payment '+down+'% is outside 10% to 30%.');
+  var downOk=down>=10&&down<=30; add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less, then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
   if(down===30) add('warn','30% is the last resort. Do not start your offer there.');
   var sellerCash=price*(down-fee)/100;
   if(downOk&&feeOk) add(sellerCash>=debt?'ok':'bad', sellerCash>=debt? 'The seller\'s cash ('+money(sellerCash)+', without your fee) covers the existing debt ('+money(debt)+')' : 'The seller\'s cash ('+money(sellerCash)+', without your fee) does NOT cover the existing debt ('+money(debt)+').');
