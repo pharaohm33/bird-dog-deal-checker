@@ -100,7 +100,7 @@ function evaluate(i){
   return out;
 }
 function dealCode(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
-function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDEAL-CODE: '+code+'\n\n(Please attach the signed LOI. Do not edit the deal code.)'; return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
+function sendHref(subject,intro,o){ var code=dealCode(o); var body=intro+'\n\nDEAL-CODE: '+code+'\n\n(Please attach the signed LOI. Do not edit the deal code.)\n\nNeed help? Text or call 520 633 6437.'; return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body); }
 if(typeof document!=='undefined'){
   var ids=['price','noi','units','occ','debt','down','fee'];
   function fmtInput(e){ var el=e.target; if(['price','noi','units','debt'].indexOf(el.id)>=0){ var d=el.value.replace(/[^\d]/g,''); el.value=d?Number(d).toLocaleString('en-US'):''; } }

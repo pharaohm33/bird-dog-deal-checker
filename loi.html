@@ -170,7 +170,7 @@ function sendHref(subject,f,v,o){
    'From: '+[f.nm,f.ent,f.ph,f.em].filter(Boolean).join(', '),'',
    'OFFER SETUP LINK (opens the LOI Generator exactly as this offer was built):',link,'',
    'DEAL-CODE: '+code,'',
-   'I entered the numbers exactly as they appear on the signed LOI.','(Please attach the signed LOI. Do not edit the link or the deal code.)'];
+   'I entered the numbers exactly as they appear on the signed LOI.','(Please attach the signed LOI. Do not edit the link or the deal code.)','','Need help? Text or call 520 633 6437.'];
   return 'mailto:suedebuffalofficial@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'));
 }
 function loiHtml(v,f){
