@@ -44,7 +44,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55">
 <li>Multifamily, <b>10+ units</b>, price <b>up to $20M</b>, occupancy <b>80%+</b>, cap rate <b>5%+</b> (verified NOI &divide; price).</li>
 <li>Existing debt <b>under 20%</b> of the price, and the seller's cash (without any fee) covers it.</li>
-<li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less.</li>
+<li>Total down payment <b>10% to 30%</b> with your fee (<b>3% at most</b>) included. Do not start at 30%. Over 30% is a last resort and needs a manual review, only after the seller has rejected an offer for less or when the debt is too high but the seller likes the structure.</li>
 <li>Seller carries a <b>2nd lien</b>, <b>0% interest</b> to start. Monthly payment within the <a href="buy-box.html">sliding scale</a>.</li>
 <li><b>Interest is optional</b> if the seller wants it: <b>deferred to the balloon</b> with principal-only payments (this page shows the highest rate that works on your deal), or <b>interest only up to 4%</b> where the underwrite check supports it. Pick interest only and the generator fills in the highest rate that works.</li>
 <li><b>Balloon: start 3 years beyond the shortest term this generator shows works on your deal</b> (never more than 15). In negotiation, come down to that shortest term as the last step.</li>
@@ -74,7 +74,7 @@ input:focus{outline:2px solid #0b4f6c;border-color:#0b4f6c}
 <div><label for="term">Balloon term (years) <span class="hint">filled in for you: 3 years above the shortest that works (15 max). You can change it</span></label><input id="term" inputmode="numeric" value="" placeholder="fills in after parts 1 and 2"></div>
 <div><label for="pmt">Monthly principal payment ($) <span class="hint">blank = the maximum. Ignored for interest only.</span></label><input id="pmt" inputmode="numeric" placeholder="auto"></div>
 </div>
-<p class="foot">Do not start at 30%. It is the last resort. Over 30% needs a manual review: do your best to get the seller to accept 30% or less first.</p></div>
+<p class="foot">Do not start at 30%. It is the last resort. Over 30% is a last resort and needs a manual review: do your best to get the seller to accept 30% or less first. We only go above 30% as a last resort, after the seller has rejected an offer for less, or when the existing debt is too high but the seller is interested in the offer structure.</p></div>
 
 <div class="card"><h2>3. Your information (goes on the LOI)</h2>
 <div class="grid">
@@ -114,7 +114,7 @@ function evaluate(i){
   var cap=noi/price*100; if(cap>9) add('warn','Cap rate '+cap.toFixed(2)+'% is unusually high. Check the NOI against the OM and financials (inflated or pro forma?) and check the price.'); add(cap>=5?'ok':'bad', cap>=5? 'Cap rate '+cap.toFixed(2)+'% on the in-place NOI (5%+ required)' : 'Cap rate '+cap.toFixed(2)+'% is under 5%. Pass.');
   var dp=debt/price*100; add(dp<20?'ok':'bad', dp<20? 'Existing debt '+dp.toFixed(1)+'% of the price (under 20% required)' : 'Existing debt '+dp.toFixed(1)+'% of the price. Must be under 20%.');
   var feeOk=fee>=0&&fee<=3; add(feeOk?'ok':'bad', feeOk? 'Your fee '+fee+'% of the price = '+money(price*fee/100)+' (3% at most)' : 'Your fee '+fee+'% is over the 3% maximum.');
-  var downOk=down>=10&&down<=30; add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less, then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
+  var downOk=down>=10&&down<=30; add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% is a last resort and needs a manual review: do your best to get the seller to accept 30% or less first. We only go above 30% after the seller has rejected an offer for less, or when the debt is too high but the seller likes the structure. Then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
   if(down===30) add('warn','30% is the last resort. Do not start your offer there.');
   var sellerCash=price*(down-fee)/100;
   if(downOk&&feeOk) add(sellerCash>=debt?'ok':'bad', sellerCash>=debt? 'The seller\'s cash ('+money(sellerCash)+', without your fee) covers the existing debt ('+money(debt)+')' : 'The seller\'s cash ('+money(sellerCash)+', without your fee) does NOT cover the existing debt ('+money(debt)+').');

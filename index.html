@@ -48,7 +48,7 @@ th{background:#0b4f6c;color:#fff;font-size:12px}
 <div><label for="down">Total down payment (% of price) <span class="hint">your fee included</span></label><input id="down" inputmode="decimal" placeholder="20"></div>
 <div><label for="fee">Your fee (% of price) <span class="hint">3% at most</span></label><input id="fee" inputmode="decimal" value="3"></div>
 </div>
-<p class="foot">Do not start at 30%. It is the last resort. Over 30% needs a manual review: do your best to get the seller to accept 30% or less first.</p></div>
+<p class="foot">Do not start at 30%. It is the last resort. Over 30% is a last resort and needs a manual review: do your best to get the seller to accept 30% or less first. We only go above 30% as a last resort, after the seller has rejected an offer for less, or when the existing debt is too high but the seller is interested in the offer structure.</p></div>
 
 <div id="verdict" class="verdict wait">Fill in the numbers above.</div>
 <div class="card" id="checks" style="display:none"><h2>Checks</h2><div id="list"></div></div>
@@ -86,7 +86,7 @@ function evaluate(i){
   var feeOk=fee>=0&&fee<=3;
   add(feeOk?'ok':'bad', feeOk? 'Your fee is '+fee+'% of the price = '+money(price*fee/100)+' (3% at most, which would be '+money(price*0.03)+')' : 'Your fee is '+fee+'%. It can be 3% at most.');
   var downOk=down>=10&&down<=30;
-  add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% needs a manual review: do your best to get the seller to accept 30% or less, then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
+  add(downOk?'ok':'bad', downOk? 'Total down payment '+down+'% (10% to 30%)' : (down>30? 'Total down payment '+down+'% is over 30%. Over 30% is a last resort and needs a manual review: do your best to get the seller to accept 30% or less first. We only go above 30% after the seller has rejected an offer for less, or when the debt is too high but the seller likes the structure. Then ask us.' : 'Total down payment '+down+'% is outside 10% to 30%.'));
   if(down===30) add('warn','30% is the last resort. Do not start your offer there.');
   var sellerCashPct=down-fee, sellerCash=price*sellerCashPct/100;
   var coverOk=downOk&&feeOk&&sellerCash>=debt;
